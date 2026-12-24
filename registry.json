@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "id": "eadfabdd-24c2-43d8-aae4-bb2859fb34d6",
+      "name": "tool",
+      "source": "github",
+      "repo": "Coobyk/tool",
+      "description": "Install and update release packages"
+    },
+    {
+      "id": "aed5e0b2-b63c-4b9e-aa10-f9917451514c",
+      "name": "btree",
+      "source": "github",
+      "repo": "Coobyk/btree",
+      "description": "A fast tree rewrite in Blood"
+    }
+  ]
+}

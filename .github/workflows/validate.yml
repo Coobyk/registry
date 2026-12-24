@@ -1,0 +1,31 @@
+name: Validate registry
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate registry.json
+        run: |
+          set -euo pipefail
+          jq -e '
+            .schema == 1 and
+            (.packages | type == "array") and
+            ([.packages[].id] | length == (unique | length)) and
+            ([.packages[].name] | length == (unique | length)) and
+            all(.packages[];
+              (.id | test("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")) and
+              (.name | test("^[a-z0-9][a-z0-9-]*$")) and
+              (.source | IN("github", "gitlab", "tangled", "gitcafe")) and
+              (.repo | test("^[^\\s/]+/[^\\s]+$"))
+            )
+          ' registry.json > /dev/null
