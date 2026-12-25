@@ -2,6 +2,19 @@
   "schema": 1,
   "packages": [
     {
+      "id": "828ac0b0-3ffe-495f-836e-c3491d8fadaa",
+      "name": "bgdu",
+      "source": "github",
+      "repo": "Coobyk/bgdu",
+      "description": "A fast, drop-in rewrite of gdu in Blood",
+      "version": "v0.1.0",
+      "asset_linux": "linux-x86_64",
+      "asset_windows": "windows-x86_64",
+      "aliases": [
+        "gdu"
+      ]
+    },
+    {
       "id": "c22453ab-2eed-4030-8c30-67e9612cff0a",
       "name": "blusage",
       "source": "github",
