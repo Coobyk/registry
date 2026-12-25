@@ -23,7 +23,7 @@
       "source": "github",
       "repo": "Coobyk/bzapfast",
       "description": "ZapFast desktop client with a Blood frontend",
-      "version": "v0.0.1",
+      "version": "v0.0.2",
       "kind": "desktop",
       "executable": "zapfast-ui",
       "asset_linux": "linux-x86_64",
