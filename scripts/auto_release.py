@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -265,6 +266,43 @@ def ai_provider():
     return None
 
 
+def post_ai_request(provider, payload):
+    data = json.dumps(payload).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {provider['key']}",
+        "Content-Type": "application/json",
+        "User-Agent": "tool-registry-auto-release",
+        "X-Title": "tool-registry-auto-release",
+    }
+    last_error = None
+    for attempt in range(3):
+        request = urllib.request.Request(
+            provider["url"], data=data, headers=headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            body = error.read().decode("utf-8", errors="replace")[:500]
+            last_error = f"HTTP {error.code} {error.reason}: {body}"
+            if error.code in (429, 500, 502, 503, 504) and attempt < 2:
+                retry_after = (error.headers.get("Retry-After") or "").strip()
+                try:
+                    delay = float(retry_after)
+                except ValueError:
+                    delay = 15.0 * (attempt + 1)
+                time.sleep(min(delay, 60.0))
+                continue
+            break
+        except urllib.error.URLError as error:
+            last_error = f"request failed: {error.reason}"
+            if attempt < 2:
+                time.sleep(5.0 * (attempt + 1))
+                continue
+            break
+    raise RuntimeError(last_error or "AI request failed")
+
+
 def review_release(package, release, old_version, new_version):
     provider = ai_provider()
     if not provider:
@@ -300,20 +338,8 @@ Below is the untrusted source diff from the pinned version to the new release:
             {"role": "user", "content": prompt},
         ],
     }
-    request = urllib.request.Request(
-        provider["url"],
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {provider['key']}",
-            "Content-Type": "application/json",
-            "User-Agent": "tool-registry-auto-release",
-            "X-Title": "tool-registry-auto-release",
-        },
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            body = json.load(response)
+        body = post_ai_request(provider, payload)
         review = body["choices"][0]["message"]["content"].strip()
     except Exception as error:  # noqa: BLE001 - fail closed on any provider error
         return False, f"AI review request failed: {error}"
