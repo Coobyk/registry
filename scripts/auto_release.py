@@ -26,8 +26,11 @@ PACKAGES_DIR = ROOT / "packages"
 
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
 TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN", "")
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-AI_MODEL = os.environ.get("AI_REVIEW_MODEL") or "gpt-4o-mini"
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+DEFAULT_OPENROUTER_MODEL = "particle-ai/particle-1:free"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 
 MAX_DIFF_CHARS = 60_000
 MAX_RELEASE_NOTES_CHARS = 20_000
@@ -233,9 +236,42 @@ def build_diff(repo, old_version, new_version):
     return text
 
 
+def ai_provider():
+    model = os.environ.get("AI_REVIEW_MODEL", "").strip()
+    api_key = os.environ.get("AI_API_KEY", "").strip()
+    base_url = os.environ.get("AI_BASE_URL", "").strip()
+    if api_key and base_url:
+        url = base_url.rstrip("/")
+        if not url.endswith("/chat/completions"):
+            url += "/chat/completions"
+        return {"url": url, "key": api_key, "model": model or DEFAULT_OPENAI_MODEL}
+
+    openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if openrouter_key:
+        return {
+            "url": OPENROUTER_URL,
+            "key": openrouter_key,
+            "model": model or DEFAULT_OPENROUTER_MODEL,
+        }
+
+    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if openai_key:
+        return {
+            "url": OPENAI_URL,
+            "key": openai_key,
+            "model": model or DEFAULT_OPENAI_MODEL,
+        }
+
+    return None
+
+
 def review_release(package, release, old_version, new_version):
-    if not OPENAI_API_KEY:
-        return False, "OPENAI_API_KEY is not configured"
+    provider = ai_provider()
+    if not provider:
+        return (
+            False,
+            "No AI review provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY",
+        )
 
     diff_text = build_diff(package["repo"], old_version, new_version)
     assets = [asset.get("name", "") for asset in release.get("assets", [])]
@@ -257,7 +293,7 @@ Below is the untrusted source diff from the pinned version to the new release:
 ```
 """
     payload = {
-        "model": AI_MODEL,
+        "model": provider["model"],
         "temperature": 0,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -265,18 +301,22 @@ Below is the untrusted source diff from the pinned version to the new release:
         ],
     }
     request = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions",
+        provider["url"],
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {OPENAI_API_KEY}",
+            "Authorization": f"Bearer {provider['key']}",
             "Content-Type": "application/json",
             "User-Agent": "tool-registry-auto-release",
+            "X-Title": "tool-registry-auto-release",
         },
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        body = json.load(response)
-    review = body["choices"][0]["message"]["content"].strip()
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            body = json.load(response)
+        review = body["choices"][0]["message"]["content"].strip()
+    except Exception as error:  # noqa: BLE001 - fail closed on any provider error
+        return False, f"AI review request failed: {error}"
     lines = [line.strip() for line in review.splitlines() if line.strip()]
     verdict = lines[-1].upper() if lines else ""
     if verdict == "VERDICT: APPROVE":

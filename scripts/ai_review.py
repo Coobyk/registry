@@ -65,6 +65,35 @@ def post_or_update_comment(api, repo, pr_number, token, body):
         print(f"Failed to post review comment: {error.code} {detail}", file=sys.stderr)
 
 
+def ai_provider():
+    model = os.environ.get("AI_REVIEW_MODEL", "").strip()
+    api_key = os.environ.get("AI_API_KEY", "").strip()
+    base_url = os.environ.get("AI_BASE_URL", "").strip()
+    if api_key and base_url:
+        url = base_url.rstrip("/")
+        if not url.endswith("/chat/completions"):
+            url += "/chat/completions"
+        return {"url": url, "key": api_key, "model": model or "gpt-4o-mini"}
+
+    openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if openrouter_key:
+        return {
+            "url": "https://openrouter.ai/api/v1/chat/completions",
+            "key": openrouter_key,
+            "model": model or "particle-ai/particle-1:free",
+        }
+
+    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if openai_key:
+        return {
+            "url": "https://api.openai.com/v1/chat/completions",
+            "key": openai_key,
+            "model": model or "gpt-4o-mini",
+        }
+
+    return None
+
+
 def main():
     event_path = os.environ.get("GITHUB_EVENT_PATH")
     if not event_path:
@@ -113,18 +142,18 @@ def main():
         )
         return 1
 
-    api_key = os.environ.get("OPENAI_API_KEY")
-    if not api_key:
+    provider = ai_provider()
+    if not provider:
         post_or_update_comment(
             api,
             repo,
             pr_number,
             token,
-            f"{MARKER}\n## AI security review\n\nAI review is not configured: add `OPENAI_API_KEY` in repository Actions secrets.\n\n**VERDICT: BLOCK**",
+            f"{MARKER}\n## AI security review\n\nAI review is not configured: add `OPENROUTER_API_KEY` (free) or `OPENAI_API_KEY` in repository Actions secrets.\n\n**VERDICT: BLOCK**",
         )
         return 1
 
-    model = os.environ.get("AI_REVIEW_MODEL") or "gpt-4o-mini"
+    model = provider["model"]
     prompt = f"""Repository: {repo}
 PR: #{pr_number}
 Title: {pr.get("title", "")}
@@ -138,11 +167,12 @@ The following is the untrusted PR diff:
 
     try:
         response = request_json(
-            "https://api.openai.com/v1/chat/completions",
+            provider["url"],
             {
-                "Authorization": f"Bearer {api_key}",
+                "Authorization": f"Bearer {provider['key']}",
                 "Content-Type": "application/json",
                 "User-Agent": "tool-registry-ai-review",
+                "X-Title": "tool-registry-ai-review",
             },
             {
                 "model": model,

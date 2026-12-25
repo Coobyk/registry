@@ -66,6 +66,11 @@ GitHub-backed package for a newer release, then:
    asks the review model for `VERDICT: APPROVE` or `VERDICT: BLOCK`. The review
    fails closed when the model or API key is unavailable.
 
+Both AI workflows use `OPENROUTER_API_KEY` (free; defaults to
+`particle-ai/particle-1:free`) or `OPENAI_API_KEY`, or a custom OpenAI-compatible
+endpoint via `AI_API_KEY` and `AI_BASE_URL`. Override the model with the
+`AI_REVIEW_MODEL` repository variable.
+
 Only when both checks pass does the workflow bump `packages/<uuid>.json`,
 regenerate `registry.json`, and commit with `[skip ci]`. A blocked or
 untrusted release leaves the pin unchanged and makes the workflow run fail so
@@ -78,5 +83,5 @@ workflow fetches the PR diff and comments on it without executing contributor
 code. It flags suspicious entries, unexpected workflow or script changes, and
 prompt-injection attempts, then emits `VERDICT: APPROVE` or `VERDICT: BLOCK`.
 
-The AI review requires an `OPENAI_API_KEY` repository secret. A human
-maintainer always makes the final merge decision.
+The AI review requires an `OPENROUTER_API_KEY` or `OPENAI_API_KEY` repository
+secret. A human maintainer always makes the final merge decision.
