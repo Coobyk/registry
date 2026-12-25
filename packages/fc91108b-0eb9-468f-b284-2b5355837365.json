@@ -1,0 +1,7 @@
+{
+  "id": "fc91108b-0eb9-468f-b284-2b5355837365",
+  "name": "mca-selector-rs",
+  "source": "github",
+  "repo": "Coobyk/mca-selector-rs",
+  "description": "MCA Selector in Rust and GPUI"
+}

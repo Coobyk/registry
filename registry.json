@@ -2,25 +2,11 @@
   "schema": 1,
   "packages": [
     {
-      "id": "eadfabdd-24c2-43d8-aae4-bb2859fb34d6",
-      "name": "tool",
-      "source": "github",
-      "repo": "Coobyk/tool",
-      "description": "Install and update release packages"
-    },
-    {
       "id": "aed5e0b2-b63c-4b9e-aa10-f9917451514c",
       "name": "btree",
       "source": "github",
       "repo": "Coobyk/btree",
       "description": "A fast tree rewrite in Blood"
-    },
-    {
-      "id": "aed3e250-800b-4a60-9ae7-4fb7bdc9354e",
-      "name": "rsusage",
-      "source": "github",
-      "repo": "Coobyk/rsusage",
-      "description": "Usage and cost reports for coding agents"
     },
     {
       "id": "f82f55e1-789a-4294-acb0-2ef28ba45575",
@@ -30,11 +16,11 @@
       "description": "Rust + GPUI UI for gpu-screen-recorder"
     },
     {
-      "id": "23208fae-21fe-4a7c-b1f5-40793c8716b6",
-      "name": "spectra",
+      "id": "fc91108b-0eb9-468f-b284-2b5355837365",
+      "name": "mca-selector-rs",
       "source": "github",
-      "repo": "Coobyk/spectra",
-      "description": "PrismLauncher in Rust and GPUI"
+      "repo": "Coobyk/mca-selector-rs",
+      "description": "MCA Selector in Rust and GPUI"
     },
     {
       "id": "d5e0d7db-21fd-453c-b8b6-b24964b96bf7",
@@ -44,6 +30,20 @@
       "description": "Convert Goodnotes and Notability files to PDF, PNG, and SVG"
     },
     {
+      "id": "aed3e250-800b-4a60-9ae7-4fb7bdc9354e",
+      "name": "rsusage",
+      "source": "github",
+      "repo": "Coobyk/rsusage",
+      "description": "Usage and cost reports for coding agents"
+    },
+    {
+      "id": "23208fae-21fe-4a7c-b1f5-40793c8716b6",
+      "name": "spectra",
+      "source": "github",
+      "repo": "Coobyk/spectra",
+      "description": "PrismLauncher in Rust and GPUI"
+    },
+    {
       "id": "c5300c16-dfb8-4f7a-bb81-c7b76d52576c",
       "name": "tdrive",
       "source": "github",
@@ -51,11 +51,11 @@
       "description": "TDrive desktop client"
     },
     {
-      "id": "fc91108b-0eb9-468f-b284-2b5355837365",
-      "name": "mca-selector-rs",
+      "id": "eadfabdd-24c2-43d8-aae4-bb2859fb34d6",
+      "name": "tool",
       "source": "github",
-      "repo": "Coobyk/mca-selector-rs",
-      "description": "MCA Selector in Rust and GPUI"
+      "repo": "Coobyk/tool",
+      "description": "Install and update release packages"
     }
   ]
 }

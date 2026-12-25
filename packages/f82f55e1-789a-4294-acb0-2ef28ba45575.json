@@ -1,0 +1,7 @@
+{
+  "id": "f82f55e1-789a-4294-acb0-2ef28ba45575",
+  "name": "gpu-screen-recorder-gpui",
+  "source": "github",
+  "repo": "Coobyk/gpu-screen-recorder-gpui",
+  "description": "Rust + GPUI UI for gpu-screen-recorder"
+}

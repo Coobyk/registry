@@ -1,0 +1,7 @@
+{
+  "id": "23208fae-21fe-4a7c-b1f5-40793c8716b6",
+  "name": "spectra",
+  "source": "github",
+  "repo": "Coobyk/spectra",
+  "description": "PrismLauncher in Rust and GPUI"
+}

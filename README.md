@@ -13,7 +13,7 @@ https://raw.githubusercontent.com/Coobyk/registry/main/registry.json
 
 ## Adding a package
 
-Open a PR that adds an entry to `registry.json`:
+Add one file at `packages/<uuid>.json`:
 
 ```json
 {
@@ -33,7 +33,11 @@ Rules:
 - `repo` is the owner/repo path for that forge.
 - Do not put versions here. The forge is always queried live.
 
-CI validates the JSON and uniqueness on every PR.
+`registry.json` is generated automatically from `packages/*.json` on `main`.
+Contributors should not edit `registry.json` by hand.
+
+CI validates the package files and uniqueness on every PR. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the full PR checklist.
 
 ## PR review
 
