@@ -3,5 +3,6 @@
   "name": "mca-selector-rs",
   "source": "github",
   "repo": "Coobyk/mca-selector-rs",
-  "description": "MCA Selector in Rust and GPUI"
+  "description": "MCA Selector in Rust and GPUI",
+  "version": "v0.2.0"
 }

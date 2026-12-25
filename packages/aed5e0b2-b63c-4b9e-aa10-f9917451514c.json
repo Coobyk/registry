@@ -3,5 +3,6 @@
   "name": "btree",
   "source": "github",
   "repo": "Coobyk/btree",
-  "description": "A fast tree rewrite in Blood"
+  "description": "A fast tree rewrite in Blood",
+  "version": "v0.2.1"
 }

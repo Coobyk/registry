@@ -3,5 +3,6 @@
   "name": "spectra",
   "source": "github",
   "repo": "Coobyk/spectra",
-  "description": "PrismLauncher in Rust and GPUI"
+  "description": "PrismLauncher in Rust and GPUI",
+  "version": "v0.1.2"
 }

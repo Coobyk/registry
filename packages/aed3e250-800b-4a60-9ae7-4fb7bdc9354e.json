@@ -3,5 +3,6 @@
   "name": "rsusage",
   "source": "github",
   "repo": "Coobyk/rsusage",
-  "description": "Usage and cost reports for coding agents"
+  "description": "Usage and cost reports for coding agents",
+  "version": "v0.2.5"
 }

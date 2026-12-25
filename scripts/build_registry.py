@@ -42,6 +42,10 @@ def validate_package(path: Path, data: dict) -> list[str]:
     if "description" in data and not isinstance(data["description"], str):
         errors.append(f"{path}: description must be a string")
 
+    version = data.get("version")
+    if not isinstance(version, str) or not version or any(ch.isspace() for ch in version):
+        errors.append(f"{path}: version must be a non-empty string without whitespace")
+
     return errors
 
 
@@ -82,6 +86,7 @@ def collect_packages(validate_only: bool) -> int:
             "source": data.get("source"),
             "repo": data.get("repo"),
             "description": data.get("description", ""),
+            "version": data.get("version", ""),
         })
 
     if errors:

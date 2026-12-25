@@ -8,7 +8,8 @@
      "name": "my-package",
      "source": "github",
      "repo": "your-user/my-package",
-     "description": "What it does"
+     "description": "What it does",
+     "version": "v1.2.3"
    }
    ```
 
@@ -22,5 +23,5 @@
    - the AI security review comment
    - a human maintainer review
 
-Package versions stay live. Never add a version, download URL, or binary to the
-registry.
+Package versions are pinned and immutable from the client's perspective. Update
+a pin only in a dedicated, reviewed PR after checking the release contents.

@@ -3,5 +3,6 @@
   "name": "oblyx",
   "source": "github",
   "repo": "Coobyk/oblyx",
-  "description": "Convert Goodnotes and Notability files to PDF, PNG, and SVG"
+  "description": "Convert Goodnotes and Notability files to PDF, PNG, and SVG",
+  "version": "v0.2.9"
 }

@@ -3,5 +3,6 @@
   "name": "gpu-screen-recorder-gpui",
   "source": "github",
   "repo": "Coobyk/gpu-screen-recorder-gpui",
-  "description": "Rust + GPUI UI for gpu-screen-recorder"
+  "description": "Rust + GPUI UI for gpu-screen-recorder",
+  "version": "v5.7.13"
 }

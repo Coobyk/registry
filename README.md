@@ -2,8 +2,9 @@
 
 Public package registry for [`tool`](https://github.com/Coobyk/tool).
 
-`tool install <name>` resolves short names from this file, then fetches the
-actual release live from the package's forge. Versions are never stored here.
+`tool install <name>` resolves short names from this registry and installs the
+reviewed release pinned in its package entry. New upstream releases stay
+unpublished until a contributor or maintainer opens a PR that updates the pin.
 
 Registry URL:
 
@@ -21,7 +22,8 @@ Add one file at `packages/<uuid>.json`:
   "name": "my-package",
   "source": "github",
   "repo": "your-user/my-package",
-  "description": "What it does"
+  "description": "What it does",
+  "version": "v1.2.3"
 }
 ```
 
@@ -31,7 +33,8 @@ Rules:
 - `name` is the short install name; it must be unique and lowercase.
 - `source` must be `github`, `gitlab`, `tangled`, or `gitcafe`.
 - `repo` is the owner/repo path for that forge.
-- Do not put versions here. The forge is always queried live.
+- `version` is the reviewed release tag to install. Update it only in a
+  reviewed PR; `registry.json` must never be edited by hand.
 
 `registry.json` is generated automatically from `packages/*.json` on `main`.
 Contributors should not edit `registry.json` by hand.
