@@ -34,3 +34,13 @@ Rules:
 - Do not put versions here. The forge is always queried live.
 
 CI validates the JSON and uniqueness on every PR.
+
+## PR review
+
+Every pull request uses the repository PR template. An AI security review
+workflow fetches the PR diff and comments on it without executing contributor
+code. It flags suspicious entries, unexpected workflow or script changes, and
+prompt-injection attempts, then emits `VERDICT: APPROVE` or `VERDICT: BLOCK`.
+
+The AI review requires an `OPENAI_API_KEY` repository secret. A human
+maintainer always makes the final merge decision.
