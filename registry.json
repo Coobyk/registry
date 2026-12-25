@@ -23,7 +23,11 @@
       "source": "github",
       "repo": "Coobyk/gpu-screen-recorder-gpui",
       "description": "Rust + GPUI UI for gpu-screen-recorder",
-      "version": "v5.7.13"
+      "version": "v5.7.13",
+      "kind": "desktop",
+      "executable": "gpu-screen-recorder-gpui",
+      "asset_linux": "x86_64-linux.tar.gz",
+      "asset_windows": "x86_64-windows.zip"
     },
     {
       "id": "fc91108b-0eb9-468f-b284-2b5355837365",
@@ -31,7 +35,10 @@
       "source": "github",
       "repo": "Coobyk/mca-selector-rs",
       "description": "MCA Selector in Rust and GPUI",
-      "version": "v0.2.0"
+      "version": "v0.2.0",
+      "kind": "desktop",
+      "executable": "mca-selector",
+      "asset_windows": "windows-x86_64-portable"
     },
     {
       "id": "d5e0d7db-21fd-453c-b8b6-b24964b96bf7",
@@ -55,7 +62,10 @@
       "source": "github",
       "repo": "Coobyk/spectra",
       "description": "PrismLauncher in Rust and GPUI",
-      "version": "v0.1.2"
+      "version": "v0.1.2",
+      "kind": "desktop",
+      "executable": "spectra",
+      "asset_windows": "windows-x86_64.exe"
     },
     {
       "id": "c5300c16-dfb8-4f7a-bb81-c7b76d52576c",
@@ -63,7 +73,10 @@
       "source": "github",
       "repo": "Coobyk/tdrive",
       "description": "TDrive desktop client",
-      "version": "v0.3.13"
+      "version": "v0.3.13",
+      "kind": "desktop",
+      "executable": "tdrive",
+      "asset_windows": "windows-x86_64-portable"
     },
     {
       "id": "eadfabdd-24c2-43d8-aae4-bb2859fb34d6",
@@ -71,7 +84,7 @@
       "source": "github",
       "repo": "Coobyk/tool",
       "description": "Install and update release packages",
-      "version": "v0.1.7"
+      "version": "v0.1.8"
     }
   ]
 }

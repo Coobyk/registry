@@ -35,6 +35,10 @@ Rules:
 - `repo` is the owner/repo path for that forge.
 - `version` is the reviewed release tag to install. Update it only in a
   reviewed PR; `registry.json` must never be edited by hand.
+- `kind` is optional; use `desktop` for GUI applications.
+- `executable` is the desktop app's main binary name, if it differs from `name`.
+- `asset_windows`, `asset_linux`, and `asset_macos` can narrow release asset
+  selection on that platform (for example, `windows-x86_64-portable`).
 
 `registry.json` is generated automatically from `packages/*.json` on `main`.
 Contributors should not edit `registry.json` by hand.

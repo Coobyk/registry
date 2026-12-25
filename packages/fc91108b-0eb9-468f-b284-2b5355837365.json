@@ -4,5 +4,8 @@
   "source": "github",
   "repo": "Coobyk/mca-selector-rs",
   "description": "MCA Selector in Rust and GPUI",
-  "version": "v0.2.0"
+  "version": "v0.2.0",
+  "kind": "desktop",
+  "executable": "mca-selector",
+  "asset_windows": "windows-x86_64-portable"
 }

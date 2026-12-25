@@ -4,5 +4,8 @@
   "source": "github",
   "repo": "Coobyk/tdrive",
   "description": "TDrive desktop client",
-  "version": "v0.3.13"
+  "version": "v0.3.13",
+  "kind": "desktop",
+  "executable": "tdrive",
+  "asset_windows": "windows-x86_64-portable"
 }

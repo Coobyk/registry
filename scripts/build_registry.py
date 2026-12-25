@@ -46,6 +46,15 @@ def validate_package(path: Path, data: dict) -> list[str]:
     if not isinstance(version, str) or not version or any(ch.isspace() for ch in version):
         errors.append(f"{path}: version must be a non-empty string without whitespace")
 
+    kind = data.get("kind", "")
+    if kind not in {"", "cli", "desktop"}:
+        errors.append(f"{path}: kind must be cli or desktop")
+
+    for field in ("executable", "asset_linux", "asset_windows", "asset_macos"):
+        value = data.get(field)
+        if value is not None and (not isinstance(value, str) or any(ch.isspace() for ch in value)):
+            errors.append(f"{path}: {field} must be a string without whitespace")
+
     return errors
 
 
@@ -80,14 +89,18 @@ def collect_packages(validate_only: bool) -> int:
             seen_names.add(name)
         if path.stem != package_id:
             errors.append(f"{path}: filename must be <uuid>.json")
-        packages.append({
+        package = {
             "id": data.get("id"),
             "name": data.get("name"),
             "source": data.get("source"),
             "repo": data.get("repo"),
             "description": data.get("description", ""),
             "version": data.get("version", ""),
-        })
+        }
+        for field in ("kind", "executable", "asset_linux", "asset_windows", "asset_macos"):
+            if data.get(field):
+                package[field] = data[field]
+        packages.append(package)
 
     if errors:
         for error in errors:

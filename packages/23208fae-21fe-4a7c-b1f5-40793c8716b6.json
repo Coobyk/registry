@@ -4,5 +4,8 @@
   "source": "github",
   "repo": "Coobyk/spectra",
   "description": "PrismLauncher in Rust and GPUI",
-  "version": "v0.1.2"
+  "version": "v0.1.2",
+  "kind": "desktop",
+  "executable": "spectra",
+  "asset_windows": "windows-x86_64.exe"
 }
