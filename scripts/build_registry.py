@@ -55,6 +55,21 @@ def validate_package(path: Path, data: dict) -> list[str]:
         if value is not None and (not isinstance(value, str) or any(ch.isspace() for ch in value)):
             errors.append(f"{path}: {field} must be a string without whitespace")
 
+    commands = data.get("commands", [])
+    if not isinstance(commands, list):
+        errors.append(f"{path}: commands must be a list")
+    else:
+        seen_commands = set()
+        for command in commands:
+            if not isinstance(command, str) or not NAME_RE.fullmatch(command):
+                errors.append(f"{path}: invalid optional command")
+            elif command == name:
+                errors.append(f"{path}: optional command must differ from package name")
+            elif command in seen_commands:
+                errors.append(f"{path}: duplicate optional command '{command}'")
+            else:
+                seen_commands.add(command)
+
     return errors
 
 
@@ -100,7 +115,21 @@ def collect_packages(validate_only: bool) -> int:
         for field in ("kind", "executable", "asset_linux", "asset_windows", "asset_macos"):
             if data.get(field):
                 package[field] = data[field]
+        if data.get("commands"):
+            package["commands"] = data["commands"]
         packages.append(package)
+
+    command_owners: dict[str, str] = {}
+    for package in packages:
+        for command in package.get("commands", []):
+            if command in seen_names:
+                errors.append(f"optional command '{command}' collides with a package name")
+            if command in command_owners:
+                errors.append(
+                    f"optional command '{command}' is shared by '{command_owners[command]}' and '{package['name']}'"
+                )
+            else:
+                command_owners[command] = package["name"]
 
     if errors:
         for error in errors:

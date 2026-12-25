@@ -39,6 +39,8 @@ Rules:
 - `executable` is the desktop app's main binary name, if it differs from `name`.
 - `asset_windows`, `asset_linux`, and `asset_macos` can narrow release asset
   selection on that platform (for example, `windows-x86_64-portable`).
+- `commands` is an optional list of extra command names installed as aliases,
+  for example `["gdu"]` for the `bgdu` package.
 
 `registry.json` is generated automatically from `packages/*.json` on `main`.
 Contributors should not edit `registry.json` by hand.
