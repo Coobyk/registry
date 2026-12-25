@@ -2,6 +2,14 @@
   "schema": 1,
   "packages": [
     {
+      "id": "c22453ab-2eed-4030-8c30-67e9612cff0a",
+      "name": "blusage",
+      "source": "github",
+      "repo": "Coobyk/blusage",
+      "description": "Usage and cost reports for coding agents, rewritten in Blood",
+      "version": "v0.2.1"
+    },
+    {
       "id": "aed5e0b2-b63c-4b9e-aa10-f9917451514c",
       "name": "btree",
       "source": "github",

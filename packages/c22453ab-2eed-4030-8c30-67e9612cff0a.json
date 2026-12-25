@@ -1,0 +1,8 @@
+{
+  "id": "c22453ab-2eed-4030-8c30-67e9612cff0a",
+  "name": "blusage",
+  "source": "github",
+  "repo": "Coobyk/blusage",
+  "description": "Usage and cost reports for coding agents, rewritten in Blood",
+  "version": "v0.2.1"
+}
