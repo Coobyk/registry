@@ -10,6 +10,11 @@ on:
         required: false
         default: false
         type: boolean
+      ping:
+        description: "Only test the AI review provider"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -34,6 +39,10 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
         run: |
+          if [ "${{ inputs.ping }}" = "true" ]; then
+            blood run -- ai-ping
+            exit $?
+          fi
           args=()
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             args+=(--dry-run)

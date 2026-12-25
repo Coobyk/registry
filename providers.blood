@@ -171,3 +171,23 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
     }
     Result.Ok(parsed.choices[0].message.content.trim().clone())
 }
+
+pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, http.Client } {
+    let provider = registry.ai_provider()
+    if provider is .None {
+        std.sys.Stdio.eprintln("No AI provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY")
+        return 1
+    }
+    let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
+    let result = registry.ai_chat(selected.clone(), "You are a helpful assistant.".clone(), "Reply with exactly: OK".clone())
+    match result {
+        .Ok(text) => {
+            std.sys.Stdio.write_out("${selected.model}: ${text}\n") catch { _ => () }
+            0
+        }
+        .Err(error) => {
+            std.sys.Stdio.eprintln("${selected.model}: ${error}")
+            1
+        }
+    }
+}

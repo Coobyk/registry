@@ -5,6 +5,7 @@ fn print_usage() needs { std.sys.Stdio } {
     std.sys.Stdio.write_out("\nUsage:\n") catch { _ => () }
     std.sys.Stdio.write_out("  registry build-registry [--validate-only]\n") catch { _ => () }
     std.sys.Stdio.write_out("  registry ai-review\n") catch { _ => () }
+    std.sys.Stdio.write_out("  registry ai-ping\n") catch { _ => () }
     std.sys.Stdio.write_out("  registry auto-release [--dry-run] [--skip-ai] [--only NAME]\n") catch { _ => () }
 }
 
@@ -23,6 +24,9 @@ pub fn main() -> u8 {
         }
         if command == "ai-review" {
             return registry.run()
+        }
+        if command == "ai-ping" {
+            return registry.ai_ping()
         }
         if command == "auto-release" {
             let dry_run = rest.contains("--dry-run")
