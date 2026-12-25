@@ -1,0 +1,41 @@
+namespace registry
+
+fn print_usage() needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out("registry - registry automation\n") catch { _ => () }
+    std.sys.Stdio.write_out("\nUsage:\n") catch { _ => () }
+    std.sys.Stdio.write_out("  registry build-registry [--validate-only]\n") catch { _ => () }
+    std.sys.Stdio.write_out("  registry ai-review\n") catch { _ => () }
+    std.sys.Stdio.write_out("  registry auto-release [--dry-run] [--skip-ai] [--only NAME]\n") catch { _ => () }
+}
+
+pub fn main() -> u8 {
+    provide { http.Client.Host } {
+        let args = std.os.args()
+        if args.len() == 0 {
+            registry.print_usage()
+            return 1
+        }
+        let command = args[0].clone()
+        let rest = args.slice(1, args.len())
+        if command == "build-registry" {
+            let validate_only = rest.contains("--validate-only")
+            return registry.deploy(validate_only)
+        }
+        if command == "ai-review" {
+            return registry.run()
+        }
+        if command == "auto-release" {
+            let dry_run = rest.contains("--dry-run")
+            let skip_ai = rest.contains("--skip-ai")
+            let only: Option<str> = Option.None
+            for i in 0..rest.len() {
+                if rest[i] == "--only" && i + 1 < rest.len() {
+                    only = Option.Some(rest[i + 1].clone())
+                }
+            }
+            return registry.auto_release(dry_run, skip_ai, only)
+        }
+        registry.print_usage()
+        1
+    }
+}

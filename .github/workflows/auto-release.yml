@@ -20,12 +20,13 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
+      - name: Set up Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.23
+      - name: Fetch packages
+        run: blood pkg fetch
       - name: Promote verified releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -37,4 +38,4 @@ jobs:
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             args+=(--dry-run)
           fi
-          python3 scripts/auto_release.py "${args[@]}"
+          blood run -- auto-release "${args[@]}"

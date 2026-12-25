@@ -11,17 +11,18 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
+      - name: Set up Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.23
+      - name: Fetch packages
+        run: blood pkg fetch
       - name: Validate package files
-        run: python3 scripts/build_registry.py --validate-only
+        run: blood run -- build-registry --validate-only
       - name: Regenerate registry.json
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: python3 scripts/build_registry.py
+        run: blood run -- build-registry
       - name: Commit generated registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |

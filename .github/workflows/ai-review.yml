@@ -15,16 +15,17 @@ concurrency:
 
 jobs:
   review:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
+      - name: Set up Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.23
+      - name: Fetch packages
+        run: blood pkg fetch
       - name: Review PR with AI
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
-        run: python3 scripts/ai_review.py
+        run: blood run -- ai-review

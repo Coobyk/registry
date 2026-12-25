@@ -1,0 +1,173 @@
+namespace registry
+
+pub struct AiProvider {
+    pub url: str
+    pub key: str
+    pub model: str
+}
+
+pub struct HttpResult {
+    pub ok: bool
+    pub status: u16
+    pub body: str
+}
+
+@derive(std.Json)
+pub struct ChatMessage {
+    pub role: str
+    pub content: str
+}
+
+@derive(std.Json)
+pub struct ChatChoice {
+    pub message: registry.ChatMessage
+}
+
+@derive(std.Json)
+pub struct ChatResponse {
+    pub choices: Vec<registry.ChatChoice>
+}
+
+@derive(std.Json)
+struct ChatRequest {
+    model: str
+    temperature: f64
+    messages: Vec<registry.ChatMessage>
+}
+
+pub fn ai_provider() -> Option<registry.AiProvider> needs { std.sys.Env } {
+    let model_setting = (std.sys.Env.var("AI_REVIEW_MODEL") ?? "").trim().clone()
+    let api_key = (std.sys.Env.var("AI_API_KEY") ?? "").trim().clone()
+    let base_url = (std.sys.Env.var("AI_BASE_URL") ?? "").trim().clone()
+    if api_key.len() > 0 && base_url.len() > 0 {
+        let url = if base_url.ends_with("/chat/completions") {
+            base_url.clone()
+        } else {
+            "${base_url}/chat/completions"
+        }
+        let model = if model_setting.len() > 0 {
+            model_setting.clone()
+        } else {
+            "gpt-4o-mini".clone()
+        }
+        return Option.Some(registry.AiProvider { url: url, key: api_key, model: model })
+    }
+
+    if std.sys.Env.var("OPENROUTER_API_KEY") is .Some(raw_key) {
+        let key = raw_key.trim().clone()
+        if key.len() > 0 {
+            let model = if model_setting.len() > 0 {
+                model_setting.clone()
+            } else {
+                "particle-ai/particle-1:free".clone()
+            }
+            return Option.Some(registry.AiProvider {
+                url: "https://openrouter.ai/api/v1/chat/completions".clone(),
+                key: key,
+                model: model,
+            })
+        }
+    }
+
+    if std.sys.Env.var("OPENAI_API_KEY") is .Some(raw_key) {
+        let key = raw_key.trim().clone()
+        if key.len() > 0 {
+            let model = if model_setting.len() > 0 {
+                model_setting.clone()
+            } else {
+                "gpt-4o-mini".clone()
+            }
+            return Option.Some(registry.AiProvider {
+                url: "https://api.openai.com/v1/chat/completions".clone(),
+                key: key,
+                model: model,
+            })
+        }
+    }
+    Option.None
+}
+
+pub fn http_get(url: str, accept: str, token: Option<str>) -> registry.HttpResult needs { http.Client } {
+    try {
+        let req = http.ClientRequest.get(url)
+        let req = req.with_header("Accept", accept)?
+        let req = req.with_header("User-Agent", "tool-registry")?
+        let req = if token is .Some(value) {
+            req.with_bearer(value.trim().clone())?
+        } else {
+            req
+        }
+        let resp = http.execute_with_redirects(req, http.RedirectConfig {})?
+        let text = resp.text()?
+        registry.HttpResult {
+            ok: resp.status >= 200 && resp.status < 300,
+            status: resp.status,
+            body: text,
+        }
+    } catch {
+        _ => registry.HttpResult { ok: false, status: 0, body: "request failed".clone() }
+    }
+}
+
+pub fn http_post_json(url: str, token: str, body: str) -> registry.HttpResult needs { http.Client } {
+    try {
+        let req = http.ClientRequest.post(url)
+        let req = req.with_header("User-Agent", "tool-registry")?
+        let req = req.with_header("X-Title", "tool-registry")?
+        let req = req.with_bearer(token)?
+        let req = req.with_json_body(body)
+        let resp = http.execute_with_redirects(req, http.RedirectConfig {})?
+        let text = resp.text()?
+        registry.HttpResult {
+            ok: resp.status >= 200 && resp.status < 300,
+            status: resp.status,
+            body: text,
+        }
+    } catch {
+        _ => registry.HttpResult { ok: false, status: 0, body: "request failed".clone() }
+    }
+}
+
+pub fn http_patch_json(url: str, token: str, body: str) -> registry.HttpResult needs { http.Client } {
+    try {
+        let req = http.ClientRequest.patch(url)
+        let req = req.with_header("User-Agent", "tool-registry")?
+        let req = req.with_header("X-Title", "tool-registry")?
+        let req = req.with_bearer(token)?
+        let req = req.with_json_body(body)
+        let resp = http.execute_with_redirects(req, http.RedirectConfig {})?
+        let text = resp.text()?
+        registry.HttpResult {
+            ok: resp.status >= 200 && resp.status < 300,
+            status: resp.status,
+            body: text,
+        }
+    } catch {
+        _ => registry.HttpResult { ok: false, status: 0, body: "request failed".clone() }
+    }
+}
+
+pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client } {
+    let messages: Vec<registry.ChatMessage> = []
+    messages.push(registry.ChatMessage { role: "system".clone(), content: system.clone() })
+    messages.push(registry.ChatMessage { role: "user".clone(), content: user.clone() })
+    let request = registry.ChatRequest {
+        model: provider.model.clone(),
+        temperature: 0.0,
+        messages: messages,
+    }
+    let encoded = std.json.encode<registry.ChatRequest>(request)
+    let result = registry.http_post_json(provider.url.clone(), provider.key.clone(), encoded)
+    if !result.ok {
+        return Result.Err("HTTP ${result.status}: ${result.body}")
+    }
+    let parsed = try {
+        std.json.decode<registry.ChatResponse>(result.body)?
+    } catch {
+        _ => return Result.Err("invalid JSON response".clone())
+    }
+    if parsed.choices.len() == 0 {
+        return Result.Err("empty response".clone())
+    }
+    Result.Ok(parsed.choices[0].message.content.trim().clone())
+}
