@@ -3,8 +3,12 @@
 Public package registry for [`tool`](https://github.com/Coobyk/tool).
 
 `tool install <name>` resolves short names from this registry and installs the
-reviewed release pinned in its package entry. New upstream releases stay
-unpublished until a contributor or maintainer opens a PR that updates the pin.
+reviewed release pinned in its package entry.
+
+New upstream releases are promoted automatically after two checks pass: a
+successful release workflow run on trusted runners (GitHub-hosted, Blacksmith,
+or Depot) and an AI security review of the source diff since the pinned
+version. Anything else leaves the pin untouched and fails the run.
 
 Registry URL:
 
@@ -48,6 +52,24 @@ Contributors should not edit `registry.json` by hand.
 
 CI validates the package files and uniqueness on every PR. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the full PR checklist.
+
+## Automatic release promotion
+
+The `Auto release` workflow runs hourly (and on demand). It checks every
+GitHub-backed package for a newer release, then:
+
+1. **Trusted provenance** — looks up the release commit and requires a
+   successful release workflow run on that commit (or its parent, for
+   auto-versioning flows) where every successful job ran on GitHub-hosted
+   runners, or on Blacksmith or Depot runners.
+2. **AI source review** — diffs the pinned version against the new release and
+   asks the review model for `VERDICT: APPROVE` or `VERDICT: BLOCK`. The review
+   fails closed when the model or API key is unavailable.
+
+Only when both checks pass does the workflow bump `packages/<uuid>.json`,
+regenerate `registry.json`, and commit with `[skip ci]`. A blocked or
+untrusted release leaves the pin unchanged and makes the workflow run fail so
+it is visible.
 
 ## PR review
 
