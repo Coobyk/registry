@@ -20,7 +20,7 @@
       "source": "github",
       "repo": "Coobyk/blusage",
       "description": "Usage and cost reports for coding agents, rewritten in Blood",
-      "version": "v0.2.1"
+      "version": "v0.2.2"
     },
     {
       "id": "aed5e0b2-b63c-4b9e-aa10-f9917451514c",
@@ -36,7 +36,7 @@
       "source": "github",
       "repo": "Coobyk/bzapfast",
       "description": "ZapFast desktop client with a Blood frontend",
-      "version": "v0.0.2",
+      "version": "v0.0.5",
       "kind": "desktop",
       "executable": "zapfast-ui",
       "asset_linux": "linux-x86_64",
