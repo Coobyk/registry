@@ -55,20 +55,20 @@ def validate_package(path: Path, data: dict) -> list[str]:
         if value is not None and (not isinstance(value, str) or any(ch.isspace() for ch in value)):
             errors.append(f"{path}: {field} must be a string without whitespace")
 
-    commands = data.get("commands", [])
-    if not isinstance(commands, list):
-        errors.append(f"{path}: commands must be a list")
+    aliases = data.get("aliases", [])
+    if not isinstance(aliases, list):
+        errors.append(f"{path}: aliases must be a list")
     else:
-        seen_commands = set()
-        for command in commands:
-            if not isinstance(command, str) or not NAME_RE.fullmatch(command):
-                errors.append(f"{path}: invalid optional command")
-            elif command == name:
-                errors.append(f"{path}: optional command must differ from package name")
-            elif command in seen_commands:
-                errors.append(f"{path}: duplicate optional command '{command}'")
+        seen_aliases = set()
+        for alias in aliases:
+            if not isinstance(alias, str) or not NAME_RE.fullmatch(alias):
+                errors.append(f"{path}: invalid alias")
+            elif alias == name:
+                errors.append(f"{path}: alias must differ from package name")
+            elif alias in seen_aliases:
+                errors.append(f"{path}: duplicate alias '{alias}'")
             else:
-                seen_commands.add(command)
+                seen_aliases.add(alias)
 
     return errors
 
@@ -115,21 +115,21 @@ def collect_packages(validate_only: bool) -> int:
         for field in ("kind", "executable", "asset_linux", "asset_windows", "asset_macos"):
             if data.get(field):
                 package[field] = data[field]
-        if data.get("commands"):
-            package["commands"] = data["commands"]
+        if data.get("aliases"):
+            package["aliases"] = data["aliases"]
         packages.append(package)
 
-    command_owners: dict[str, str] = {}
+    alias_owners: dict[str, str] = {}
     for package in packages:
-        for command in package.get("commands", []):
-            if command in seen_names:
-                errors.append(f"optional command '{command}' collides with a package name")
-            if command in command_owners:
+        for alias in package.get("aliases", []):
+            if alias in seen_names:
+                errors.append(f"alias '{alias}' collides with a package name")
+            if alias in alias_owners:
                 errors.append(
-                    f"optional command '{command}' is shared by '{command_owners[command]}' and '{package['name']}'"
+                    f"alias '{alias}' is shared by '{alias_owners[alias]}' and '{package['name']}'"
                 )
             else:
-                command_owners[command] = package["name"]
+                alias_owners[alias] = package["name"]
 
     if errors:
         for error in errors:
