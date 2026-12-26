@@ -682,7 +682,11 @@ fn apply_promotions(promotions: Vec<registry.EvalResult>) -> bool needs { std.sy
             version: item.new_version.clone(),
             ..data
         }
-        let encoded = std.json.encode<registry.PackageFile>(updated)
+        let out = std.bytes.Bytes.new()
+        std.json.encode_pretty_into<registry.PackageFile>(updated, std.json.PrettyOptions { indent: 2, max_output: 0 }, mut out)
+        let encoded = out.to_str() catch {
+            _ => return false
+        }
         std.sys.write_text(item.path.clone(), "${encoded}\n") catch {
             _ => return false
         }
