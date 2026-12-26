@@ -87,7 +87,7 @@ pub fn ai_provider() -> Option<registry.AiProvider> needs { std.sys.Env } {
     Option.None
 }
 
-pub fn http_get(url: str, accept: str, token: Option<str>) -> registry.HttpResult needs { http.Client } {
+fn http_get_once(url: str, accept: str, token: Option<str>) -> registry.HttpResult needs { http.Client } {
     try {
         let req = http.ClientRequest.get(url)
         let req = req.with_header("Accept", accept)?
@@ -107,6 +107,22 @@ pub fn http_get(url: str, accept: str, token: Option<str>) -> registry.HttpResul
     } catch {
         _ => registry.HttpResult { ok: false, status: 0, body: "request failed".clone() }
     }
+}
+
+pub fn http_get(url: str, accept: str, token: Option<str>) -> registry.HttpResult needs { http.Client, std.sys.Clock } {
+    let attempt: u64 = 0
+    while attempt < 3 {
+        let result = registry.http_get_once(url.clone(), accept.clone(), token.clone())
+        let transient = result.status == 0 || result.status == 429 || result.status >= 500
+        if !transient {
+            return result
+        }
+        attempt += 1
+        if attempt < 3 {
+            std.time.sleep(std.time.seconds(attempt.to_i64()))
+        }
+    }
+    registry.HttpResult { ok: false, status: 0, body: "request failed after retries".clone() }
 }
 
 pub fn http_post_json(url: str, token: str, body: str) -> registry.HttpResult needs { http.Client } {

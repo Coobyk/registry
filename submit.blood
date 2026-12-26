@@ -122,7 +122,7 @@ fn derive_hint(assets: Vec<registry.GhAsset>, os: str) -> str {
     "".clone()
 }
 
-fn fetch_raw(repo: str, tag: str, path: str) -> Option<str> needs { http.Client } {
+fn fetch_raw(repo: str, tag: str, path: str) -> Option<str> needs { http.Client, std.sys.Clock } {
     let url = "https://raw.githubusercontent.com/${repo}/${tag}/${path}"
     let result = registry.http_get(url, "text/plain".clone(), Option.None)
     if result.ok {
@@ -132,7 +132,7 @@ fn fetch_raw(repo: str, tag: str, path: str) -> Option<str> needs { http.Client 
     }
 }
 
-fn build_tree_context(api: str, token: str, repo: str, tag: str) -> str needs { http.Client } {
+fn build_tree_context(api: str, token: str, repo: str, tag: str) -> str needs { http.Client, std.sys.Clock } {
     let text = std.text.with_capacity(2048)
     let tree_result = registry.gh_get(
         api,
@@ -178,7 +178,7 @@ fn build_tree_context(api: str, token: str, repo: str, tag: str) -> str needs { 
     registry.truncate(text, registry.AUTO_MAX_DIFF_CHARS)
 }
 
-fn previous_release_tag(api: str, token: str, repo: str, current_tag: str) -> Option<str> needs { http.Client } {
+fn previous_release_tag(api: str, token: str, repo: str, current_tag: str) -> Option<str> needs { http.Client, std.sys.Clock } {
     let result = registry.gh_get(api, token, "/repos/${repo}/releases?per_page=5")
     if !result.ok {
         return Option.None

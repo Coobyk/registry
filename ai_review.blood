@@ -50,7 +50,7 @@ fn post_or_update_comment(
     pr_number: u64,
     token: str,
     body: str,
-) needs { http.Client, std.sys.Stdio } {
+) needs { http.Client, std.sys.Stdio, std.sys.Clock } {
     let comments_url = "${api}/repos/${repo}/issues/${pr_number}/comments?per_page=100"
     let listed = registry.http_get(comments_url.clone(), registry.github_headers_accept(), Option.Some(token.clone()))
     if listed.ok {

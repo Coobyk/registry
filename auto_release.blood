@@ -233,7 +233,7 @@ pub fn is_newer(candidate: str, current: str) -> bool {
     std.text.cmp(a.prerelease, b.prerelease) is .Greater
 }
 
-fn gh_get(api: str, token: str, path: str) -> registry.HttpResult needs { http.Client } {
+fn gh_get(api: str, token: str, path: str) -> registry.HttpResult needs { http.Client, std.sys.Clock } {
     registry.http_get(
         "${api}${path}",
         "application/vnd.github+json".clone(),
@@ -283,7 +283,7 @@ fn looks_like_release(job_name: str) -> bool {
         lower.contains("package") || lower.contains("build") || lower.contains("artifact")
 }
 
-pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.Provenance needs { http.Client } {
+pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.Provenance needs { http.Client, std.sys.Clock } {
     let encoded_tag = registry.encode_component(tag.clone())
     let commit_result = registry.gh_get(api.clone(), token.clone(), "/repos/${repo}/commits/${encoded_tag}")
     if !commit_result.ok {
@@ -413,7 +413,7 @@ fn truncate(text: str, limit: u64) -> str {
     "${text[0..boundary]}\n... [truncated]"
 }
 
-pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version: str) -> str needs { http.Client } {
+pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version: str) -> str needs { http.Client, std.sys.Clock } {
     let old_enc = registry.encode_component(old_version.clone())
     let new_enc = registry.encode_component(new_version.clone())
     let compare = registry.gh_get(
@@ -514,7 +514,7 @@ pub fn read_package(path: str) -> Option<registry.PackageFile> needs { std.sys.F
     registry.decode_package(text)
 }
 
-fn latest_release(api: str, token: str, repo: str) -> Option<registry.GhRelease> needs { http.Client } {
+fn latest_release(api: str, token: str, repo: str) -> Option<registry.GhRelease> needs { http.Client, std.sys.Clock } {
     let result = registry.gh_get(api, token, "/repos/${repo}/releases/latest")
     if !result.ok {
         return Option.None
