@@ -147,7 +147,7 @@ pub fn http_patch_json(url: str, token: str, body: str) -> registry.HttpResult n
     }
 }
 
-pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client } {
+pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Clock } {
     let messages: Vec<registry.ChatMessage> = []
     messages.push(registry.ChatMessage { role: "system".clone(), content: system.clone() })
     messages.push(registry.ChatMessage { role: "user".clone(), content: user.clone() })
@@ -157,12 +157,34 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
         messages: messages,
     }
     let encoded = std.json.encode<registry.ChatRequest>(request)
-    let result = registry.http_post_json(provider.url.clone(), provider.key.clone(), encoded)
-    if !result.ok {
-        return Result.Err("HTTP ${result.status}: ${result.body}")
+
+    let body_text = "".clone()
+    let last_error = "".clone()
+    let ok = false
+    let attempt: u64 = 0
+    while attempt < 4 && !ok {
+        let result = registry.http_post_json(provider.url.clone(), provider.key.clone(), encoded.clone())
+        if result.ok {
+            body_text = result.body.clone()
+            ok = true
+        } else {
+            last_error = "HTTP ${result.status}: ${result.body}".clone()
+            if result.status == 429 || result.status >= 500 {
+                attempt += 1
+                if attempt < 4 {
+                    std.time.sleep(std.time.seconds(attempt.to_i64() * 2))
+                }
+            } else {
+                attempt = 4
+            }
+        }
     }
+    if !ok {
+        return Result.Err(last_error)
+    }
+
     let parsed = try {
-        std.json.decode<registry.ChatResponse>(result.body)?
+        std.json.decode<registry.ChatResponse>(body_text)?
     } catch {
         _ => return Result.Err("invalid JSON response".clone())
     }
@@ -172,7 +194,7 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
     Result.Ok(parsed.choices[0].message.content.trim().clone())
 }
 
-pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, http.Client } {
+pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock, http.Client } {
     let provider = registry.ai_provider()
     if provider is .None {
         std.sys.Stdio.eprintln("No AI provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY")

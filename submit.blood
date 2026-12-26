@@ -204,7 +204,7 @@ fn review_submission(
     description: str,
     release: registry.GhRelease,
     submitter: str,
-) -> registry.ReleaseReview needs { http.Client, std.sys.Env } {
+) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock } {
     let provider = registry.ai_provider()
     if provider is .None {
         return registry.ReleaseReview {
@@ -258,7 +258,7 @@ pub struct SubmitArgs {
     pub dry_run: bool
 }
 
-pub fn submit(args: registry.SubmitArgs) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Random, http.Client } {
+pub fn submit(args: registry.SubmitArgs) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock, std.sys.Process, std.sys.Random, http.Client } {
     let api = std.sys.Env.var("GITHUB_API_URL") ?? "https://api.github.com".clone()
     let token = std.sys.Env.var("GITHUB_TOKEN") ?? std.sys.Env.var("GH_TOKEN") ?? "".clone()
 

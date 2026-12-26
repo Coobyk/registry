@@ -473,7 +473,7 @@ pub fn review_release(
     release: registry.GhRelease,
     old_version: str,
     new_version: str,
-) -> registry.ReleaseReview needs { http.Client, std.sys.Env } {
+) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock } {
     let provider = registry.ai_provider()
     if provider is .None {
         return registry.ReleaseReview {
@@ -532,7 +532,7 @@ pub fn evaluate_package(
     path: str,
     skip_ai: bool,
     only: Option<str>,
-) -> Option<registry.EvalResult> needs { std.sys.Fs, std.sys.Env, http.Client } {
+) -> Option<registry.EvalResult> needs { std.sys.Fs, std.sys.Env, std.sys.Clock, http.Client } {
     let data = match registry.read_package(path.clone()) {
         Option.Some(value) => value,
         Option.None => return Option.None,
@@ -716,7 +716,7 @@ fn commit_and_push(promotions: Vec<registry.EvalResult>) -> bool needs { std.sys
     registry.run_git(["push".clone()].clone(), false)
 }
 
-pub fn auto_release(dry_run: bool, skip_ai: bool, only: Option<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, http.Client } {
+pub fn auto_release(dry_run: bool, skip_ai: bool, only: Option<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock, std.sys.Process, http.Client } {
     let api = std.sys.Env.var("GITHUB_API_URL") ?? "https://api.github.com".clone()
     let token = std.sys.Env.var("GITHUB_TOKEN") ?? std.sys.Env.var("GH_TOKEN") ?? "".clone()
     let files = registry.package_file_names() catch {

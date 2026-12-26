@@ -106,7 +106,7 @@ fn verdict_block(review: str) -> bool {
     true
 }
 
-pub fn run() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, http.Client } {
+pub fn run() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock, http.Client } {
     let event_path = std.sys.Env.var("GITHUB_EVENT_PATH")
     if event_path is .None {
         std.sys.Stdio.eprintln("GITHUB_EVENT_PATH is not set")
