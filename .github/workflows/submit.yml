@@ -24,6 +24,11 @@ on:
         required: false
         default: ""
         type: string
+      dry_run:
+        description: "Verify without adding the package"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -56,4 +61,5 @@ jobs:
           if [ -n "$SUBMIT_NAME" ]; then args+=(--name "$SUBMIT_NAME"); fi
           if [ -n "$SUBMITTER" ]; then args+=(--submitter "$SUBMITTER"); fi
           if [ -n "$SUBMIT_KIND" ]; then args+=(--kind "$SUBMIT_KIND"); fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args+=(--dry-run); fi
           blood run -- submit "${args[@]}"
