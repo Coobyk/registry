@@ -6,6 +6,7 @@ fn print_usage() needs { std.sys.Stdio } {
     std.sys.Stdio.write_out("  registry build-registry [--validate-only]\n") catch { _ => () }
     std.sys.Stdio.write_out("  registry ai-review\n") catch { _ => () }
     std.sys.Stdio.write_out("  registry ai-ping\n") catch { _ => () }
+    std.sys.Stdio.write_out("  registry submit --repo owner/repo [--name NAME] [--submitter HANDLE] [--kind cli|desktop] [--executable NAME] [--aliases a,b]\n") catch { _ => () }
     std.sys.Stdio.write_out("  registry auto-release [--dry-run] [--skip-ai] [--only NAME]\n") catch { _ => () }
 }
 
@@ -38,6 +39,67 @@ pub fn main() -> u8 {
                 }
             }
             return registry.auto_release(dry_run, skip_ai, only)
+        }
+        if command == "submit" {
+            let repo_arg = ""
+            let name_arg = ""
+            let submitter = ""
+            let kind = ""
+            let executable = ""
+            let skip_ai = false
+            let dry_run = false
+            let aliases: Vec<str> = []
+            let i: u64 = 0
+            while i < rest.len() {
+                let flag = rest[i].clone()
+                if flag == "--repo" && i + 1 < rest.len() {
+                    repo_arg = rest[i + 1].clone()
+                    i += 2
+                } else if flag == "--name" && i + 1 < rest.len() {
+                    name_arg = rest[i + 1].clone()
+                    i += 2
+                } else if flag == "--submitter" && i + 1 < rest.len() {
+                    submitter = rest[i + 1].clone()
+                    i += 2
+                } else if flag == "--kind" && i + 1 < rest.len() {
+                    kind = rest[i + 1].clone()
+                    i += 2
+                } else if flag == "--executable" && i + 1 < rest.len() {
+                    executable = rest[i + 1].clone()
+                    i += 2
+                } else if flag == "--skip-ai" {
+                    skip_ai = true
+                    i += 1
+                } else if flag == "--dry-run" {
+                    dry_run = true
+                    i += 1
+                } else if flag == "--aliases" && i + 1 < rest.len() {
+                    for alias in rest[i + 1].split(",") {
+                        let trimmed = alias.trim().clone()
+                        if trimmed.len() > 0 {
+                            aliases.push(trimmed)
+                        }
+                    }
+                    i += 2
+                } else {
+                    i += 1
+                }
+            }
+            if repo_arg.len() == 0 {
+                std.sys.Stdio.eprintln("submit: --repo is required")
+                return 1
+            }
+            let submit_args = registry.SubmitArgs {
+                repo: repo_arg,
+                name: name_arg,
+                submitter: submitter,
+                kind: kind,
+                executable: executable,
+                aliases: aliases,
+                skip_ai: skip_ai,
+                dry_run: dry_run,
+            }
+            return registry.submit(submit_args)
         }
         registry.print_usage()
         1

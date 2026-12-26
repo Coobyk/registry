@@ -18,7 +18,13 @@ https://raw.githubusercontent.com/Coobyk/registry/main/registry.json
 
 ## Adding a package
 
-Add one file at `packages/<uuid>.json`:
+Submit a repository at <https://tool.coobyk.com/registry>. The `Registry
+submission` workflow resolves the latest release, checks trusted-runner
+provenance, runs the AI source review, derives the package metadata and asset
+hints, and — on approval — writes the package file with a server-assigned UUID
+and commits it. No pull request is needed.
+
+Maintainers can also add one file at `packages/<uuid>.json` directly:
 
 ```json
 {

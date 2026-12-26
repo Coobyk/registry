@@ -6,21 +6,21 @@ pub struct PackageFile {
     pub name: str
     pub source: str
     pub repo: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub description: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub version: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub kind: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub executable: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub asset_linux: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub asset_windows: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub asset_macos: str
-    @std.Json(default)
+    @std.Json(default: true, omit_empty: true)
     pub aliases: Vec<str>
 }
 

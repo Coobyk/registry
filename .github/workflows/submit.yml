@@ -1,0 +1,59 @@
+name: Registry submission
+
+on:
+  repository_dispatch:
+    types: [registry-submit]
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Repository in owner/repo form or a GitHub URL"
+        required: true
+        type: string
+      name:
+        description: "Optional package name override"
+        required: false
+        default: ""
+        type: string
+      submitter:
+        description: "Submitter handle"
+        required: false
+        default: ""
+        type: string
+      kind:
+        description: "Optional kind: cli or desktop"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: registry-submission
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Blood
+        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.23
+      - name: Fetch packages
+        run: blood pkg fetch
+      - name: Verify and add package
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
+          SUBMIT_REPO: ${{ github.event.client_payload.repo || inputs.repo }}
+          SUBMIT_NAME: ${{ github.event.client_payload.name || inputs.name }}
+          SUBMITTER: ${{ github.event.client_payload.submitter || inputs.submitter }}
+          SUBMIT_KIND: ${{ github.event.client_payload.kind || inputs.kind }}
+        run: |
+          args=(--repo "$SUBMIT_REPO")
+          if [ -n "$SUBMIT_NAME" ]; then args+=(--name "$SUBMIT_NAME"); fi
+          if [ -n "$SUBMITTER" ]; then args+=(--submitter "$SUBMITTER"); fi
+          if [ -n "$SUBMIT_KIND" ]; then args+=(--kind "$SUBMIT_KIND"); fi
+          blood run -- submit "${args[@]}"
