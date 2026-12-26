@@ -398,6 +398,8 @@ pub fn submit(args: registry.SubmitArgs) -> u8 needs { std.sys.Fs, std.sys.Stdio
     }
 
     let commit_message = "chore: add ${derived_name} ${version} [skip ci]"
+    let _ = registry.run_git(["config".clone(), "user.name".clone(), "github-actions[bot]".clone()].clone(), false)
+    let _ = registry.run_git(["config".clone(), "user.email".clone(), "41898282+github-actions[bot]@users.noreply.github.com".clone()].clone(), false)
     if !registry.git_succeeded(["add".clone(), path.clone(), "registry.json".clone()].clone()) {
         return registry.fail("git add failed")
     }
