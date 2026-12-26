@@ -1,13 +1,1 @@
-{
-  "id": "24779a87-9aae-4186-87db-9aaedccf79d8",
-  "name": "bzapfast",
-  "source": "github",
-  "repo": "Coobyk/bzapfast",
-  "description": "ZapFast desktop client with a Blood frontend",
-  "version": "v0.0.9",
-  "kind": "desktop",
-  "executable": "zapfast-ui",
-  "asset_linux": "linux-x86_64",
-  "asset_windows": "windows-x86_64",
-  "asset_macos": "macos-aarch64"
-}
+{"id":"24779a87-9aae-4186-87db-9aaedccf79d8","name":"bzapfast","source":"github","repo":"Coobyk/bzapfast","description":"ZapFast desktop client with a Blood frontend","version":"v0.0.14","kind":"desktop","executable":"zapfast-ui","asset_linux":"linux-x86_64","asset_windows":"windows-x86_64","asset_macos":"macos-aarch64"}
