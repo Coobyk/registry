@@ -1,0 +1,11 @@
+{
+  "id": "2be70c06-e0a2-44d3-8100-98aa0d03c1f3",
+  "name": "bdu",
+  "source": "github",
+  "repo": "Coobyk/bdu",
+  "description": "Builds of bdu (anomalyco/blood apps/bdu) for the tool registry",
+  "version": "v0.1.3",
+  "asset_linux": "linux-x86_64",
+  "asset_windows": "windows-x86_64",
+  "asset_macos": "macos-aarch64"
+}
