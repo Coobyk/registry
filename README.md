@@ -82,12 +82,13 @@ GitHub-backed package for a newer release, then:
    blake3 digest, and stores it in the package file. Digest backfill for
    already-pinned versions runs without a new review.
 
-The AI review runs through the OpenCode CLI with the free
-`opencode/deepseek-v4.1-flash-free` model by default (override with the
-`OPENCODE_MODEL` repository variable). It falls back to an OpenAI-compatible
-endpoint via `OPENROUTER_API_KEY` (default `particle-ai/particle-1:free`),
-`OPENAI_API_KEY`, or a custom endpoint via `AI_API_KEY` and `AI_BASE_URL`.
-Override the HTTP model with the `AI_REVIEW_MODEL` repository variable.
+The AI review prefers Agentastic's free Particle-1 model through the Agentastic
+CLI (`AGENTASTIC_API_KEY` secret, model `agentastic:code-free`). It falls back
+to the OpenCode CLI with `opencode/deepseek-v4.1-flash-free` (`OPENCODE_MODEL`),
+then to an OpenAI-compatible endpoint via `OPENROUTER_API_KEY` (default
+`particle-ai/particle-1:free`), `OPENAI_API_KEY`, or a custom endpoint via
+`AI_API_KEY` and `AI_BASE_URL`. Override the HTTP model with the
+`AI_REVIEW_MODEL` repository variable.
 
 Only when both checks pass does the workflow bump `packages/<uuid>.json`,
 regenerate `registry.json`, and commit with `[skip ci]`. A blocked or
