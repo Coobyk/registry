@@ -284,6 +284,86 @@ fn release_event(event: str) -> bool {
 }
 
 
+fn version_normalize(text: str) -> str {
+    let out = std.text.with_capacity(text.len())
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b >= 48 && b <= 57 {
+            let j = i
+            while j < text.len() {
+                let c = text.byte(j)
+                if (c >= 48 && c <= 57) || c == 46 {
+                    j += 1
+                } else {
+                    break
+                }
+            }
+            std.text.push_byte(mut out, 35)
+            i = j
+        } else {
+            std.text.push_byte(mut out, b)
+            i += 1
+        }
+    }
+    out
+}
+
+/// A tag commit created by a version-bump workflow (e.g. `chore: release v1.2.3`)
+/// may point to a commit that only changes version strings and whose parent holds
+/// the successful workflow run that built the assets. Accept the parent run only
+/// when every changed line in the bump commit is a version-string-only change.
+fn version_bump_only(api: str, token: str, repo: str, parent: str, commit: str) -> bool needs { http.Client, std.sys.Clock } {
+    let result = registry.gh_get(
+        api,
+        token,
+        "/repos/${repo}/compare/${parent}...${commit}",
+    )
+    if !result.ok {
+        return false
+    }
+    let parsed = try {
+        std.json.decode<registry.CompareResponse>(result.body)?
+    } catch {
+        _ => return false
+    }
+    if parsed.files.len() == 0 || parsed.files.len() > 12 {
+        return false
+    }
+    let old_lines = std.text.with_capacity(256)
+    let new_lines = std.text.with_capacity(256)
+    let changed: u64 = 0
+    for file in parsed.files {
+        let patch = match file.patch {
+            .Some(value) => value,
+            .None => return false,
+        }
+        for line in patch.lines() {
+            if line.starts_with("+++") || line.starts_with("---") {
+                continue
+            }
+            if line.starts_with("+") {
+                changed += 1
+                let lower = registry.ascii_lower(line.clone())
+                if !lower.contains("version") {
+                    return false
+                }
+                old_lines.push(registry.version_normalize(line[1..line.len()].clone()))
+                old_lines.push("\n".clone())
+            } else if line.starts_with("-") {
+                changed += 1
+                let lower = registry.ascii_lower(line.clone())
+                if !lower.contains("version") {
+                    return false
+                }
+                new_lines.push(registry.version_normalize(line[1..line.len()].clone()))
+                new_lines.push("\n".clone())
+            }
+        }
+    }
+    changed > 0 && changed <= 60 && old_lines == new_lines
+}
+
 pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.Provenance needs { http.Client, std.sys.Clock } {
     let encoded_tag = registry.encode_component(tag.clone())
     let commit_result = registry.gh_get(api.clone(), token.clone(), "/repos/${repo}/commits/${encoded_tag}")
@@ -312,6 +392,12 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
 
     let shas: Vec<str> = []
     shas.push(commit.sha.clone())
+    if commit.parents.len() > 0 {
+        let parent = commit.parents[0].sha.clone()
+        if registry.version_bump_only(api.clone(), token.clone(), repo.clone(), parent.clone(), commit.sha.clone()) {
+            shas.push(parent)
+        }
+    }
     let untrusted: Vec<str> = []
     let workflow_paths: Vec<str> = []
     let run_url = "".clone()
@@ -509,6 +595,25 @@ fn fetch_workflow_source(api: str, token: str, repo: str, tag: str, path: str) -
     }
 }
 
+fn local_workflow_refs(source: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in source.lines() {
+        let trimmed = line.trim().clone()
+        if !trimmed.starts_with("uses:") {
+            continue
+        }
+        let after = trimmed[5..trimmed.len()].trim().clone()
+        if !after.starts_with("./.github/workflows/") {
+            continue
+        }
+        let rel = after[2..after.len()].clone()
+        if (rel.ends_with(".yml") || rel.ends_with(".yaml")) && !out.contains(rel.clone()) {
+            out.push(rel)
+        }
+    }
+    out
+}
+
 pub fn review_release(
     api: str,
     token: str,
@@ -540,13 +645,32 @@ pub fn review_release(
     let notes = registry.truncate((release.body ?? "").clone(), registry.AUTO_MAX_RELEASE_NOTES_CHARS)
     let title = if release.name is .Some(value) && value.len() > 0 { value.clone() } else { release.tag_name.clone() }
     let workflow_block = std.text.with_capacity(512)
+    let queue: Vec<str> = []
     for path in workflow_paths {
+        if !queue.contains(path.clone()) {
+            queue.push(path.clone())
+        }
+    }
+    let reviewed: Vec<str> = []
+    let scan: u64 = 0
+    while scan < queue.len() {
+        let path = queue[scan].clone()
+        scan += 1
+        if reviewed.contains(path.clone()) {
+            continue
+        }
+        reviewed.push(path.clone())
         let source = registry.fetch_workflow_source(api.clone(), token.clone(), repo.clone(), new_version.clone(), path.clone())
         if source.len() > registry.AUTO_MAX_DIFF_CHARS {
             return registry.ReleaseReview { ok: false, detail: "workflow ${path} is too large for automated review".clone() }
         }
         if source.len() > 0 {
             workflow_block.push("\nWorkflow ${path}:\n\n```yaml\n${source}\n```\n")
+            for referenced in registry.local_workflow_refs(source) {
+                if !queue.contains(referenced.clone()) {
+                    queue.push(referenced.clone())
+                }
+            }
         }
     }
     let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is the untrusted source diff from the pinned version to the new release:\n\n```diff\n${diff_result.text}\n```\n"
