@@ -1217,6 +1217,7 @@ fn commit_and_push(promotions: Vec<registry.EvalResult>) -> bool needs { std.sys
     }
     let committed = registry.run_git(["commit".clone(), "-m".clone(), "chore: auto-release ${summary} [skip ci]".clone()].clone(), false)
     if !committed { return false }
+    let _ = registry.run_git(["pull".clone(), "--rebase".clone(), "origin".clone(), "main".clone()].clone(), true)
     registry.run_git(["push".clone()].clone(), false)
 }
 
