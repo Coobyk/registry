@@ -553,21 +553,28 @@ pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version
         if file.status != "removed" && (file.additions + file.deletions) > 0 && file.patch is .None {
             return registry.incomplete_diff("GitHub omitted the patch for ${file.filename}; the diff is incomplete".clone())
         }
-        let entry = std.text.with_capacity(512)
-        entry.push("--- ${file.filename} (${file.status}, +${file.additions} -${file.deletions})\n")
-        if file.patch is .Some(patch) {
-            entry.push(patch.clone())
-            entry.push("\n".clone())
-        }
-        if entry.len() > registry.AUTO_MAX_CHUNK_CHARS {
-            return registry.incomplete_diff("the diff for ${file.filename} is too large for automated review".clone())
-        }
-        if current.len() > 0 && current.len() + entry.len() > registry.AUTO_MAX_CHUNK_CHARS {
+        let header = "--- ${file.filename} (${file.status}, +${file.additions} -${file.deletions})\n".clone()
+        if current.len() > 0 && current.len() + header.len() > registry.AUTO_MAX_CHUNK_CHARS {
             chunks.push(current.clone())
             current.clear()
         }
-        current.push(entry)
-        total += entry.len()
+        current.push(header.clone())
+        total += header.len()
+        if file.patch is .Some(patch) {
+            for line in patch.lines() {
+                let text_line = "${line}\n".clone()
+                if text_line.len() > registry.AUTO_MAX_CHUNK_CHARS {
+                    return registry.incomplete_diff("a single line in ${file.filename} is too large for automated review".clone())
+                }
+                if current.len() > 0 && current.len() + text_line.len() > registry.AUTO_MAX_CHUNK_CHARS {
+                    chunks.push(current.clone())
+                    current.clear()
+                    current.push("(continued) --- ${file.filename}\n".clone())
+                }
+                current.push(text_line)
+                total += text_line.len()
+            }
+        }
         if total > registry.AUTO_MAX_TOTAL_CHARS {
             return registry.incomplete_diff("the diff is too large for automated review".clone())
         }
