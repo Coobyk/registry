@@ -401,6 +401,16 @@ pub fn submit(args: registry.SubmitArgs) -> u8 needs { std.sys.Fs, std.sys.Stdio
         .Ok(value) => value.digest,
         .Err(error) => return registry.fail("could not pin macos asset: ${error}"),
     }
+    let platforms: Vec<str> = []
+    if asset_linux.len() > 0 {
+        platforms.push("linux".clone())
+    }
+    if asset_windows.len() > 0 {
+        platforms.push("windows".clone())
+    }
+    if asset_macos.len() > 0 {
+        platforms.push("macos".clone())
+    }
 
     let uuid = try {
         std.Uuid.v4()?
@@ -430,6 +440,7 @@ pub fn submit(args: registry.SubmitArgs) -> u8 needs { std.sys.Fs, std.sys.Stdio
         asset_linux_blake3: digest_linux.clone(),
         asset_windows_blake3: digest_windows.clone(),
         asset_macos_blake3: digest_macos.clone(),
+        platforms: platforms.clone(),
         aliases: args.aliases.clone(),
     }
     let out = std.bytes.Bytes.new()

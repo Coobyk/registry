@@ -175,6 +175,7 @@ pub struct EvalResult {
     pub asset_linux_blake3: str
     pub asset_windows_blake3: str
     pub asset_macos_blake3: str
+    pub platforms: Vec<str>
 }
 
 pub fn ascii_lower(text: str) -> str {
@@ -912,6 +913,7 @@ fn quick_result(
         asset_linux_blake3: "".clone(),
         asset_windows_blake3: "".clone(),
         asset_macos_blake3: "".clone(),
+        platforms: Vec.new<str>(),
     }
 }
 
@@ -995,7 +997,18 @@ pub fn evaluate_package(
     let needs_linux_pin = hint_linux.len() > 0 && data.asset_linux_blake3.len() == 0
     let needs_windows_pin = hint_windows.len() > 0 && data.asset_windows_blake3.len() == 0
     let needs_macos_pin = hint_macos.len() > 0 && data.asset_macos_blake3.len() == 0
-    let needs_backfill = needs_linux_pin || needs_windows_pin || needs_macos_pin
+    let derived_platforms: Vec<str> = []
+    if hint_linux.len() > 0 {
+        derived_platforms.push("linux".clone())
+    }
+    if hint_windows.len() > 0 {
+        derived_platforms.push("windows".clone())
+    }
+    if hint_macos.len() > 0 {
+        derived_platforms.push("macos".clone())
+    }
+    let needs_platforms = !registry.same_platforms(data.platforms.clone(), derived_platforms.clone())
+    let needs_backfill = needs_linux_pin || needs_windows_pin || needs_macos_pin || needs_platforms
     let newer = registry.is_newer(candidate.clone(), current.clone())
     if !newer && !needs_backfill {
         return Option.Some(registry.quick_result(
@@ -1101,7 +1114,20 @@ pub fn evaluate_package(
         asset_linux_blake3: digest_linux,
         asset_windows_blake3: digest_windows,
         asset_macos_blake3: digest_macos,
+        platforms: derived_platforms,
     })
+}
+
+fn same_platforms(a: Vec<str>, b: Vec<str>) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    for item in a {
+        if !b.contains(item) {
+            return false
+        }
+    }
+    true
 }
 
 fn run_git(args: Vec<str>, allow_failure: bool) -> bool needs { std.sys.Process, std.sys.Stdio } {
@@ -1153,6 +1179,7 @@ fn apply_promotions(promotions: Vec<registry.EvalResult>) -> bool needs { std.sy
             asset_linux_blake3: if item.asset_linux_blake3.len() > 0 { item.asset_linux_blake3.clone() } else { data.asset_linux_blake3.clone() },
             asset_windows_blake3: if item.asset_windows_blake3.len() > 0 { item.asset_windows_blake3.clone() } else { data.asset_windows_blake3.clone() },
             asset_macos_blake3: if item.asset_macos_blake3.len() > 0 { item.asset_macos_blake3.clone() } else { data.asset_macos_blake3.clone() },
+            platforms: item.platforms.clone(),
             ..data
         }
         let out = std.bytes.Bytes.new()

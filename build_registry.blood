@@ -27,6 +27,8 @@ pub struct PackageFile {
     @std.Json(default: true, omit_empty: true)
     pub asset_macos_blake3: str
     @std.Json(default: true, omit_empty: true)
+    pub platforms: Vec<str>
+    @std.Json(default: true, omit_empty: true)
     pub aliases: Vec<str>
 }
 
@@ -54,6 +56,8 @@ pub struct RegistryPackage {
     pub asset_windows_blake3: str
     @std.Json(omit_empty)
     pub asset_macos_blake3: str
+    @std.Json(omit_empty)
+    pub platforms: Vec<str>
     @std.Json(omit_empty)
     pub aliases: Vec<str>
 }
@@ -214,6 +218,17 @@ pub fn validate_package(path: str, data: registry.PackageFile) -> Vec<str> {
         errors.push("${path}: asset_macos_blake3 requires asset_macos")
     }
 
+    let seen_platforms: Vec<str> = []
+    for platform in data.platforms {
+        if platform != "linux" && platform != "windows" && platform != "macos" {
+            errors.push("${path}: platform must be linux, windows, or macos")
+        } else if seen_platforms.contains(platform.clone()) {
+            errors.push("${path}: duplicate platform '${platform}'")
+        } else {
+            seen_platforms.push(platform.clone())
+        }
+    }
+
     let seen_aliases: Vec<str> = []
     for alias in data.aliases {
         if !registry.is_valid_name(alias) {
@@ -245,6 +260,7 @@ pub fn to_registry_package(data: registry.PackageFile) -> registry.RegistryPacka
         asset_linux_blake3: data.asset_linux_blake3.clone()
         asset_windows_blake3: data.asset_windows_blake3.clone()
         asset_macos_blake3: data.asset_macos_blake3.clone()
+        platforms: data.platforms.clone()
         aliases: data.aliases.clone()
     }
 }
