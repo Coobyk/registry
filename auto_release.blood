@@ -260,22 +260,12 @@ pub fn is_trusted_job(job: registry.GhJob) -> bool {
     if group == "github actions" || group == "github-hosted" {
         return true
     }
-    if name.contains("github actions") || name.contains("github-hosted") ||
-        name.contains("blacksmith") || name.contains("depot") {
+    if name.contains("github actions") || name.contains("github-hosted") || name.contains("blacksmith") || name.contains("depot") {
         return true
     }
     for label in job.labels {
         let lower = registry.ascii_lower(label.trim().clone())
-        if lower == "ubuntu-latest" || lower == "ubuntu-slim" ||
-            lower == "ubuntu-20.04" || lower == "ubuntu-22.04" || lower == "ubuntu-24.04" ||
-            lower == "ubuntu-22.04-arm" || lower == "ubuntu-24.04-arm" ||
-            lower == "windows-latest" || lower == "windows-2022" || lower == "windows-2025" ||
-            lower == "macos-latest" || lower == "macos-13" || lower == "macos-14" ||
-            lower == "macos-15" || lower == "macos-15-intel" {
-            return true
-        }
-        if lower.contains("github actions") || lower.contains("github-hosted") ||
-            lower.contains("blacksmith") || lower.contains("depot") {
+        if lower == "blacksmith" || lower.starts_with("blacksmith-") || lower == "depot" || lower.starts_with("depot-") {
             return true
         }
     }
@@ -526,9 +516,15 @@ pub fn review_release(
     let workflow_block = std.text.with_capacity(512)
     for path in workflow_paths {
         let source = registry.fetch_workflow_source(api.clone(), token.clone(), repo.clone(), new_version.clone(), path.clone())
-        if source.len() > 0 {
-            workflow_block.push("\nWorkflow ${path}:\n\n```yaml\n${registry.truncate(source, registry.AUTO_MAX_DIFF_CHARS)}\n```\n")
+        if source.len() > registry.AUTO_MAX_DIFF_CHARS {
+            return registry.ReleaseReview { ok: false, detail: "workflow ${path} is too large for automated review".clone() }
         }
+        if source.len() > 0 {
+            workflow_block.push("\nWorkflow ${path}:\n\n```yaml\n${source}\n```\n")
+        }
+    }
+    if diff_text.contains("[truncated]") {
+        return registry.ReleaseReview { ok: false, detail: "the diff is too large for automated review".clone() }
     }
     let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is the untrusted source diff from the pinned version to the new release:\n\n```diff\n${diff_text}\n```\n"
 
@@ -971,4 +967,15 @@ test "refreshes stale asset hints" {
     assert registry.choose_asset_hint(assets.clone(), "windows-x86_64".clone(), "windows".clone()) == "x86_64-pc-windows-msvc.zip"
     assert registry.choose_asset_hint(assets.clone(), "macos-aarch64".clone(), "macos".clone()) == "macos-aarch64.tar.gz"
     assert registry.choose_asset_hint(assets.clone(), "x86_64-unknown-linux-gnu.tar.gz".clone(), "linux".clone()) == "x86_64-unknown-linux-gnu.tar.gz"
+}
+
+test "self-hosted labels are not trusted" {
+    let spoof = registry.GhJob {
+        name: Option.Some("build".clone()),
+        conclusion: Option.Some("success".clone()),
+        runner_name: Option.Some("my-vps".clone()),
+        runner_group_name: Option.Some("Default".clone()),
+        labels: ["self-hosted".clone(), "ubuntu-latest".clone()],
+    }
+    assert !registry.is_trusted_job(spoof)
 }
