@@ -180,15 +180,13 @@ pub fn parse_review_verdict(text: str) -> Option<registry.ReviewVerdict> {
 }
 
 /// Runs two independent AI passes and requires both to approve with non-high risk.
-pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Clock } {
-    let provider = registry.ai_provider()
-    if provider is .None {
+pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+    if registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.JudgeResult {
             ok: false,
-            detail: "No AI review provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY".clone(),
+            detail: "No AI review provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone(),
         }
     }
-    let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
     let detail = std.text.with_capacity(512)
     let all_approve = true
     for pass_index in 0..2 {
@@ -201,7 +199,7 @@ pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.C
         let parsed: Option<registry.ReviewVerdict> = Option.None
         let attempts: u64 = 0
         while attempts < 3 {
-            let text = match registry.ai_chat(selected.clone(), pass_prompt.clone(), prompt.clone()) {
+            let text = match registry.review_text(pass_prompt.clone(), prompt.clone()) {
                 .Ok(value) => value,
                 .Err(error) => {
                     return registry.JudgeResult { ok: false, detail: "AI review request failed: ${error}" }
@@ -249,7 +247,7 @@ fn verdict_block(review: str) -> bool {
     true
 }
 
-pub fn run() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock, http.Client } {
+pub fn run() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock, http.Client, std.sys.Process } {
     let event_path = std.sys.Env.var("GITHUB_EVENT_PATH")
     if event_path is .None {
         std.sys.Stdio.eprintln("GITHUB_EVENT_PATH is not set")
@@ -309,21 +307,25 @@ pub fn run() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock
     }
 
     let provider = registry.ai_provider()
-    if provider is .None {
+    if provider is .None && registry.opencode_model().len() == 0 {
         registry.post_or_update_comment(
             api.clone(),
             repo.clone(),
             pr_number,
             token.clone(),
-            "${registry.MARKER}\n## AI security review\n\nAI review is not configured: add `OPENROUTER_API_KEY` (free) or `OPENAI_API_KEY` in repository Actions secrets.\n\n**VERDICT: BLOCK**",
+            "${registry.MARKER}\n## AI security review\n\nAI review is not configured: set `OPENCODE_MODEL`, or add `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in repository Actions secrets.\n\n**VERDICT: BLOCK**",
         )
         return 1
     }
-    let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
-    let model = selected.model.clone()
+    let model = if registry.opencode_model().len() > 0 {
+        registry.opencode_model()
+    } else {
+        let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
+        selected.model.clone()
+    }
 
     let prompt = "Repository: ${repo}\nPR: #${pr_number}\nTitle: ${title}\n\nThe following is the untrusted PR diff:\n\n```diff\n${diff}\n```\n"
-    let review = match registry.ai_chat(selected.clone(), registry.SYSTEM_PROMPT.clone(), prompt) {
+    let review = match registry.review_text(registry.SYSTEM_PROMPT.clone(), prompt) {
         .Ok(text) => text,
         .Err(error) => {
             registry.post_or_update_comment(

@@ -241,6 +241,60 @@ fn ai_candidates(provider: registry.AiProvider) -> Vec<str> needs { std.sys.Env 
     out
 }
 
+pub fn opencode_model() -> str needs { std.sys.Env } {
+    (std.sys.Env.var("OPENCODE_MODEL") ?? "").trim().clone()
+}
+
+/// Runs one prompt through the OpenCode CLI (`opencode run`), which is how
+/// OpenCode's free-tier models (e.g. opencode/deepseek-v4.1-flash-free) are
+/// available. Returns the model's reply text.
+pub fn opencode_chat(model: str, system: str, user: str) -> Result<str, str> needs { std.sys.Env, std.sys.Process } {
+    let combined = "${system}\n\n${user}"
+    let cmd = std.sys.command("opencode")
+    std.sys.arg(mut cmd, "run".clone())
+    std.sys.arg(mut cmd, "--standalone".clone())
+    std.sys.arg(mut cmd, "--model".clone())
+    std.sys.arg(mut cmd, model.clone())
+    std.sys.arg(mut cmd, combined)
+    try {
+        let output = std.sys.Process.run(cmd)?
+        let text = output.stdout.trim().clone()
+        if text.len() == 0 {
+            Result.Err("opencode returned no output: ${registry.truncate(output.stderr.trim().clone(), 300)}")
+        } else {
+            Result.Ok(text)
+        }
+    } catch {
+        std.sys.Nonzero { output } => Result.Err("opencode failed: ${registry.truncate(output.stderr.trim().clone(), 300)}")
+        _ => Result.Err("could not run opencode".clone())
+    }
+}
+
+/// Calls the configured review backend: OpenCode CLI when OPENCODE_MODEL is
+/// set, otherwise an OpenAI-compatible HTTP provider. Falls back to the HTTP
+/// provider if OpenCode fails and one is configured.
+pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+    let model = registry.opencode_model()
+    if model.len() > 0 {
+        let result = registry.opencode_chat(model.clone(), system.clone(), user.clone())
+        match result {
+            .Ok(text) => return Result.Ok(text),
+            .Err(error) => {
+                let provider = registry.ai_provider()
+                if provider is .Some(selected) {
+                    return registry.ai_chat(selected, system, user)
+                }
+                return Result.Err(error)
+            }
+        }
+    }
+    let provider = registry.ai_provider()
+    match provider {
+        Option.Some(selected) => registry.ai_chat(selected, system, user),
+        Option.None => Result.Err("No AI review provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone()),
+    }
+}
+
 pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Clock, std.sys.Env } {
     let last_error = "".clone()
     for model in registry.ai_candidates(provider.clone()) {
@@ -280,21 +334,27 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
     Result.Err(last_error)
 }
 
-pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock, http.Client } {
+pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock, http.Client, std.sys.Process } {
+    let opencode = registry.opencode_model()
     let provider = registry.ai_provider()
-    if provider is .None {
-        std.sys.Stdio.eprintln("No AI provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY")
+    if opencode.len() == 0 && provider is .None {
+        std.sys.Stdio.eprintln("No AI provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY")
         return 1
     }
-    let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
-    let result = registry.ai_chat(selected.clone(), "You are a helpful assistant.".clone(), "Reply with exactly: OK".clone())
+    let label = if opencode.len() > 0 {
+        opencode.clone()
+    } else {
+        let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
+        selected.model.clone()
+    }
+    let result = registry.review_text("You are a helpful assistant.".clone(), "Reply with exactly: OK".clone())
     match result {
         .Ok(text) => {
-            std.sys.Stdio.write_out("${selected.model}: ${text}\n") catch { _ => () }
+            std.sys.Stdio.write_out("${label}: ${text}\n") catch { _ => () }
             0
         }
         .Err(error) => {
-            std.sys.Stdio.eprintln("${selected.model}: ${error}")
+            std.sys.Stdio.eprintln("${label}: ${error}")
             1
         }
     }

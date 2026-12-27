@@ -32,12 +32,17 @@ jobs:
         uses: anomalyco/blood/.github/actions/setup-blood@v0.0.23
       - name: Fetch packages
         run: blood pkg fetch
+      - name: Install OpenCode
+        run: |
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
       - name: Promote verified releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
         run: |
           if [ "${{ inputs.ping }}" = "true" ]; then
             blood run -- ai-ping

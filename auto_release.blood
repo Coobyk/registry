@@ -642,15 +642,13 @@ pub fn review_release(
     release: registry.GhRelease,
     old_version: str,
     new_version: str,
-) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock } {
-    let provider = registry.ai_provider()
-    if provider is .None {
+) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+    if registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.ReleaseReview {
             ok: false,
-            detail: "No AI review provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY".clone(),
+            detail: "No AI review provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone(),
         }
     }
-    let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
 
     let diff_result = registry.build_diff(api, token, repo.clone(), old_version.clone(), new_version.clone())
     if !diff_result.complete {
@@ -887,7 +885,7 @@ pub fn evaluate_package(
     path: str,
     skip_ai: bool,
     only: Option<str>,
-) -> Option<registry.EvalResult> needs { std.sys.Fs, std.sys.Env, std.sys.Clock, http.Client } {
+) -> Option<registry.EvalResult> needs { std.sys.Fs, std.sys.Env, std.sys.Clock, http.Client, std.sys.Process } {
     let data = match registry.read_package(path.clone()) {
         Option.Some(value) => value,
         Option.None => return Option.None,
