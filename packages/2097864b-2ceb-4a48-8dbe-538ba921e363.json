@@ -1,0 +1,14 @@
+{
+  "id": "2097864b-2ceb-4a48-8dbe-538ba921e363",
+  "name": "leech",
+  "source": "github",
+  "repo": "simciudev/leech",
+  "description": "A disk cleaner for Windows that lives in the terminal, written in Blood",
+  "version": "v0.1.0",
+  "kind": "cli",
+  "asset_windows": "leech.exe",
+  "asset_windows_blake3": "4fbb7af2a3be59657b9031271cf4f63fe1f231d0b3ea49d99159c4dae92cea53",
+  "platforms": [
+    "windows"
+  ]
+}
