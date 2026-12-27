@@ -47,8 +47,12 @@ Rules:
   reviewed PR; `registry.json` must never be edited by hand.
 - `kind` is optional; use `desktop` for GUI applications.
 - `executable` is the desktop app's main binary name, if it differs from `name`.
-- `asset_windows`, `asset_linux`, and `asset_macos` can narrow release asset
+- `asset_windows`, `asset_linux`, and `asset_macos` narrow release asset
   selection on that platform (for example, `windows-x86_64-portable`).
+- `asset_windows_blake3`, `asset_linux_blake3`, and `asset_macos_blake3` are
+  the lowercase blake3 digests of the pinned assets. They are written by the
+  automation, never by hand, and `tool` refuses to install or update an asset
+  whose digest does not match.
 - `aliases` is an optional list of extra command names installed as aliases,
   for example `["gdu"]` for the `bgdu` package. `tool` asks for approval before
   adding them.
@@ -64,13 +68,19 @@ CI validates the package files and uniqueness on every PR. See
 The `Auto release` workflow runs hourly (and on demand). It checks every
 GitHub-backed package for a newer release, then:
 
-1. **Trusted provenance** — looks up the release commit and requires a
-   successful release workflow run on that commit (or its parent, for
-   auto-versioning flows) where every successful job ran on GitHub-hosted
-   runners, or on Blacksmith or Depot runners.
-2. **AI source review** — diffs the pinned version against the new release and
-   asks the review model for `VERDICT: APPROVE` or `VERDICT: BLOCK`. The review
-   fails closed when the model or API key is unavailable.
+1. **Trusted provenance** — resolves the release tag to its commit and requires
+   a successful release workflow run on that exact commit where every
+   successful job ran on GitHub-hosted runners, or on Blacksmith or Depot
+   runners. Self-hosted labels are never trusted.
+2. **AI source review** — diffs the pinned version against the new release,
+   reads the workflow sources that ran, and asks the review model for a strict
+   JSON verdict (`approve` or `block`). Two independent passes must both
+   approve. The prompt checks that the workflow actually builds and uploads
+   the listed assets. Oversized diffs, missing patches, or truncated workflow
+   sources fail closed.
+3. **Digest pinning** — downloads each chosen platform asset, computes its
+   blake3 digest, and stores it in the package file. Digest backfill for
+   already-pinned versions runs without a new review.
 
 Both AI workflows use `OPENROUTER_API_KEY` (free; defaults to
 `particle-ai/particle-1:free`) or `OPENAI_API_KEY`, or a custom OpenAI-compatible

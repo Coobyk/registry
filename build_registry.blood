@@ -21,6 +21,12 @@ pub struct PackageFile {
     @std.Json(default: true, omit_empty: true)
     pub asset_macos: str
     @std.Json(default: true, omit_empty: true)
+    pub asset_linux_blake3: str
+    @std.Json(default: true, omit_empty: true)
+    pub asset_windows_blake3: str
+    @std.Json(default: true, omit_empty: true)
+    pub asset_macos_blake3: str
+    @std.Json(default: true, omit_empty: true)
     pub aliases: Vec<str>
 }
 
@@ -43,6 +49,12 @@ pub struct RegistryPackage {
     @std.Json(omit_empty)
     pub asset_macos: str
     @std.Json(omit_empty)
+    pub asset_linux_blake3: str
+    @std.Json(omit_empty)
+    pub asset_windows_blake3: str
+    @std.Json(omit_empty)
+    pub asset_macos_blake3: str
+    @std.Json(omit_empty)
     pub aliases: Vec<str>
 }
 
@@ -58,6 +70,19 @@ fn is_ascii_lower_or_digit(b: u8) -> bool {
 
 fn is_hex_digit(b: u8) -> bool {
     (b >= 48 && b <= 57) || (b >= 97 && b <= 102) || (b >= 65 && b <= 70)
+}
+
+pub fn is_blake3_hex(text: str) -> bool {
+    if text.len() != 64 {
+        return false
+    }
+    for i in 0..64 {
+        let b = text.byte(i)
+        if !((b >= 48 && b <= 57) || (b >= 97 && b <= 102)) {
+            return false
+        }
+    }
+    true
 }
 
 pub fn is_uuid(text: str) -> bool {
@@ -170,6 +195,24 @@ pub fn validate_package(path: str, data: registry.PackageFile) -> Vec<str> {
     if data.asset_macos.len() > 0 && registry.has_whitespace(data.asset_macos) {
         errors.push("${path}: asset_macos must be a string without whitespace")
     }
+    if data.asset_linux_blake3.len() > 0 && !registry.is_blake3_hex(data.asset_linux_blake3) {
+        errors.push("${path}: asset_linux_blake3 must be a lowercase 64-char blake3 hex digest")
+    }
+    if data.asset_windows_blake3.len() > 0 && !registry.is_blake3_hex(data.asset_windows_blake3) {
+        errors.push("${path}: asset_windows_blake3 must be a lowercase 64-char blake3 hex digest")
+    }
+    if data.asset_macos_blake3.len() > 0 && !registry.is_blake3_hex(data.asset_macos_blake3) {
+        errors.push("${path}: asset_macos_blake3 must be a lowercase 64-char blake3 hex digest")
+    }
+    if data.asset_linux_blake3.len() > 0 && data.asset_linux.len() == 0 {
+        errors.push("${path}: asset_linux_blake3 requires asset_linux")
+    }
+    if data.asset_windows_blake3.len() > 0 && data.asset_windows.len() == 0 {
+        errors.push("${path}: asset_windows_blake3 requires asset_windows")
+    }
+    if data.asset_macos_blake3.len() > 0 && data.asset_macos.len() == 0 {
+        errors.push("${path}: asset_macos_blake3 requires asset_macos")
+    }
 
     let seen_aliases: Vec<str> = []
     for alias in data.aliases {
@@ -199,6 +242,9 @@ pub fn to_registry_package(data: registry.PackageFile) -> registry.RegistryPacka
         asset_linux: data.asset_linux.clone()
         asset_windows: data.asset_windows.clone()
         asset_macos: data.asset_macos.clone()
+        asset_linux_blake3: data.asset_linux_blake3.clone()
+        asset_windows_blake3: data.asset_windows_blake3.clone()
+        asset_macos_blake3: data.asset_macos_blake3.clone()
         aliases: data.aliases.clone()
     }
 }
@@ -358,4 +404,11 @@ test "name validation" {
     assert !registry.is_valid_name("Bzapfast")
     assert !registry.is_valid_name("-bad")
     assert !registry.is_valid_name("")
+}
+
+test "blake3 digest validation" {
+    assert registry.is_blake3_hex("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    assert !registry.is_blake3_hex("0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef")
+    assert !registry.is_blake3_hex("0123456789abcdef")
+    assert !registry.is_blake3_hex("")
 }

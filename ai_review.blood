@@ -96,6 +96,133 @@ fn last_line_is_approve(review: str) -> bool {
     false
 }
 
+@derive(std.Json)
+pub struct ReviewVerdict {
+    pub verdict: str,
+    @std.Json(default)
+    pub risk: str,
+    @std.Json(default)
+    pub findings: Vec<str>,
+}
+
+pub struct JudgeResult {
+    pub ok: bool,
+    pub detail: str,
+}
+
+const VERDICT_SCHEMA_HELP: str = r#"
+Reply with ONLY a single JSON object and nothing else (no prose, no code fences), matching exactly:
+{"verdict":"approve"|"block","risk":"low"|"medium"|"high","findings":["short finding"]}
+Use "approve" only when the changes are safe and match the stated purpose. Any uncertainty must be "block".
+"# 
+
+fn find_last_byte(text: str, needle: str, start: u64) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    let cursor = start
+    while cursor < text.len() {
+        let next: Option<u64> = try {
+            Option.Some(text.find_from(needle.clone(), cursor)?)
+        } catch {
+            _ => Option.None
+        }
+        match next {
+            Option.Some(at) => {
+                found = Option.Some(at)
+                cursor = at + 1
+            }
+            Option.None => break
+        }
+    }
+    found
+}
+
+pub fn parse_review_verdict(text: str) -> Option<registry.ReviewVerdict> {
+    let start: Option<u64> = try {
+        Option.Some(text.find("{")?)
+    } catch {
+        _ => Option.None
+    }
+    if start is .None {
+        return Option.None
+    }
+    let begin = start ?? 0
+    let end_opt = registry.find_last_byte(text.clone(), "}".clone(), begin)
+    if end_opt is .None {
+        return Option.None
+    }
+    let end = end_opt ?? begin
+    if end < begin {
+        return Option.None
+    }
+    let body = text[begin..end + 1].clone()
+    let parsed: Option<registry.ReviewVerdict> = try {
+        Option.Some(std.json.decode<registry.ReviewVerdict>(body)?)
+    } catch {
+        _ => Option.None
+    }
+    match parsed {
+        Option.Some(value) => {
+            let verdict = registry.ascii_lower(value.verdict.trim().clone())
+            let risk = registry.ascii_lower(value.risk.trim().clone())
+            let valid_verdict = verdict == "approve" || verdict == "block"
+            let valid_risk = risk == "low" || risk == "medium" || risk == "high"
+            if !valid_verdict || !valid_risk {
+                return Option.None
+            }
+            Option.Some(registry.ReviewVerdict {
+                verdict: verdict,
+                risk: risk,
+                findings: value.findings.clone(),
+            })
+        }
+        Option.None => Option.None,
+    }
+}
+
+/// Runs two independent AI passes and requires both to approve with non-high risk.
+pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Clock } {
+    let provider = registry.ai_provider()
+    if provider is .None {
+        return registry.JudgeResult {
+            ok: false,
+            detail: "No AI review provider configured; set OPENROUTER_API_KEY or OPENAI_API_KEY".clone(),
+        }
+    }
+    let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }
+    let detail = std.text.with_capacity(512)
+    let all_approve = true
+    for pass_index in 0..2 {
+        let phase = if pass_index == 0 {
+            "This is independent review pass 1 of 2.".clone()
+        } else {
+            "This is independent review pass 2 of 2. Re-evaluate from scratch; do not assume the previous pass approved.".clone()
+        }
+        let pass_prompt = "${system}\n\n${phase}\n${registry.VERDICT_SCHEMA_HELP}"
+        let text = match registry.ai_chat(selected.clone(), pass_prompt, prompt.clone()) {
+            .Ok(value) => value,
+            .Err(error) => {
+                return registry.JudgeResult { ok: false, detail: "AI review request failed: ${error}" }
+            }
+        }
+        match registry.parse_review_verdict(text) {
+            Option.Some(verdict) => {
+                detail.push("pass ${pass_index + 1}: verdict=${verdict.verdict} risk=${verdict.risk}\n")
+                for finding in verdict.findings {
+                    detail.push("  - ${finding}\n")
+                }
+                if verdict.verdict != "approve" || verdict.risk == "high" {
+                    all_approve = false
+                }
+            }
+            Option.None => {
+                detail.push("pass ${pass_index + 1}: response was not a valid verdict JSON (blocked)\n")
+                all_approve = false
+            }
+        }
+    }
+    registry.JudgeResult { ok: all_approve, detail: detail }
+}
+
 fn verdict_block(review: str) -> bool {
     if review.contains("VERDICT: BLOCK") || review.contains("verdict: block") {
         return true
@@ -215,4 +342,15 @@ test "verdict block is fail closed" {
     assert registry.verdict_block("VERDICT: BLOCK")
     assert !registry.verdict_block("OK\nVERDICT: APPROVE")
     assert registry.verdict_block("No verdict given")
+}
+
+test "strict verdict JSON parsing" {
+    let approved = registry.parse_review_verdict("{\"verdict\":\"approve\",\"risk\":\"low\",\"findings\":[\"safe\"]}")
+    assert approved is .Some
+    let blocked = registry.parse_review_verdict("```json\n{\"verdict\":\"block\",\"risk\":\"high\",\"findings\":[]}\n```")
+    assert blocked is .Some
+    assert registry.parse_review_verdict("VERDICT: APPROVE") is .None
+    assert registry.parse_review_verdict("{\"verdict\":\"maybe\",\"risk\":\"low\",\"findings\":[]}") is .None
+    assert registry.parse_review_verdict("{\"verdict\":\"approve\",\"risk\":\"extreme\",\"findings\":[]}") is .None
+    assert registry.parse_review_verdict("{\"verdict\":\"approve\"}") is .None
 }

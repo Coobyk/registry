@@ -87,7 +87,47 @@ pub fn ai_provider() -> Option<registry.AiProvider> needs { std.sys.Env } {
     Option.None
 }
 
-fn http_get_once(url: str, accept: str, token: Option<str>) -> registry.HttpResult needs { http.Client } {
+pub fn http_get_bytes(url: str, token: Option<str>) -> Option<Vec<u8>> needs { http.Client } {
+    try {
+        let req = http.ClientRequest.get(url).with_max_response_bytes(256 * 1024 * 1024)
+        let req = req.with_header("User-Agent", "tool-registry")?
+        let req = if token is .Some(value) {
+            req.with_bearer(value.trim().clone())?
+        } else {
+            req
+        }
+        let resp = http.execute_with_redirects(req, http.RedirectConfig {})?
+        if resp.status < 200 || resp.status >= 300 {
+            return Option.None
+        }
+        let out = std.bytes.Bytes.new()
+        out.push_bytes(http.ClientResponse.bytes(resp))
+        Option.Some(std.bytes.Bytes.into_vec(move out))
+    } catch {
+        _ => Option.None
+    }
+}
+
+fn hex_char(value: u8) -> u8 {
+    if value < 10 {
+        48 + value
+    } else {
+        87 + value
+    }
+}
+
+pub fn blake3_hex(data: [u8]) -> str {
+    let digest = std.hash.blake3(data)
+    let out = std.text.with_capacity(64)
+    for i in 0..32 {
+        let byte = digest[i]
+        std.text.push_byte(mut out, registry.hex_char(byte / 16))
+        std.text.push_byte(mut out, registry.hex_char(byte % 16))
+    }
+    out
+}
+
+pub fn http_get_once(url: str, accept: str, token: Option<str>) -> registry.HttpResult needs { http.Client } {
     try {
         let req = http.ClientRequest.get(url)
         let req = req.with_header("Accept", accept)?
