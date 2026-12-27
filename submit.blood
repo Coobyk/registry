@@ -105,6 +105,9 @@ fn hint_from_asset(asset_name: str, os: str) -> str {
         if lower.contains("linux") {
             return "linux".clone()
         }
+        if lower.ends_with(".deb") || lower.ends_with(".rpm") || lower.ends_with(".appimage") {
+            return registry.version_free_hint(asset_name.clone())
+        }
     } else if os == "windows" {
         if lower.contains("windows-x86_64") || lower.contains("windows-amd64") || lower.contains("windows-x64") {
             return "windows-x86_64".clone()
@@ -114,6 +117,9 @@ fn hint_from_asset(asset_name: str, os: str) -> str {
         }
         if lower.contains("windows") {
             return "windows".clone()
+        }
+        if lower.ends_with(".exe") || lower.ends_with(".msi") {
+            return registry.version_free_hint(asset_name.clone())
         }
     } else if os == "macos" {
         let has_mac = lower.contains("macos") || lower.contains("darwin") || lower.contains("osx") || lower.contains("apple")
@@ -125,6 +131,9 @@ fn hint_from_asset(asset_name: str, os: str) -> str {
                 return "macos-x86_64".clone()
             }
             return "macos".clone()
+        }
+        if lower.ends_with(".dmg") || lower.ends_with(".pkg") {
+            return registry.version_free_hint(asset_name.clone())
         }
     }
     "".clone()
