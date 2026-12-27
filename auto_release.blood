@@ -1,7 +1,7 @@
 namespace registry
 
 const AUTO_API_DEFAULT: str = "https://api.github.com"
-const AUTO_MAX_DIFF_CHARS: u64 = 60000
+const AUTO_MAX_DIFF_CHARS: u64 = 120000
 const AUTO_MAX_RELEASE_NOTES_CHARS: u64 = 20000
 
 const AUTO_SYSTEM_PROMPT: str = r#"You are the automated security reviewer for the Coobyk tool package registry.
