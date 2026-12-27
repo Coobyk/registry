@@ -34,7 +34,7 @@
       "source": "github",
       "repo": "Coobyk/bzapfast",
       "description": "ZapFast desktop client with a Blood frontend",
-      "version": "v0.0.14",
+      "version": "v0.0.15",
       "kind": "desktop",
       "executable": "zapfast-ui",
       "asset_linux": "linux-x86_64",
@@ -108,7 +108,7 @@
       "source": "github",
       "repo": "Coobyk/tool",
       "description": "Install and update release packages",
-      "version": "v0.1.16"
+      "version": "v0.1.19"
     }
   ]
 }
