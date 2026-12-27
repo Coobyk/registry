@@ -4,10 +4,13 @@
   "source": "github",
   "repo": "Coobyk/btree",
   "description": "A fast tree rewrite in Blood",
-  "version": "v0.2.1",
+  "version": "v0.2.2",
   "asset_linux": "btree-linux-x86_64.tar.gz",
-  "asset_linux_blake3": "5f17113c5afff8fd4ee761ca2e0136b0367e5339c42d27ac3557451c1163cb97",
+  "asset_windows": "btree-windows-x86_64.zip",
+  "asset_linux_blake3": "02eeb695b432bc575826e2bd97b990b2f14e63668b574dff058373cd4532ee5b",
+  "asset_windows_blake3": "68fdf271f9cd77e49819482d20128b684ed1f0fcb000429871cfcbca73883d12",
   "platforms": [
-    "linux"
+    "linux",
+    "windows"
   ]
 }
