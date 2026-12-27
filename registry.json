@@ -36,10 +36,10 @@
       "description": "ZapFast desktop client with a Blood frontend",
       "version": "v0.0.17",
       "kind": "desktop",
-      "executable": "zapfast-ui",
-      "asset_linux": "linux-x86_64",
-      "asset_windows": "windows-x86_64",
-      "asset_macos": "macos-aarch64"
+      "executable": "bzapfast",
+      "asset_linux": "x86_64-unknown-linux-gnu.tar.gz",
+      "asset_windows": "x86_64-pc-windows-msvc.zip",
+      "asset_macos": "macos-aarch64.tar.gz"
     },
     {
       "id": "f82f55e1-789a-4294-acb0-2ef28ba45575",

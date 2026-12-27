@@ -148,6 +148,9 @@ pub struct EvalResult {
     pub old_version: str
     pub new_version: str
     pub run_url: str
+    pub asset_linux: str
+    pub asset_windows: str
+    pub asset_macos: str
 }
 
 pub fn ascii_lower(text: str) -> str {
@@ -526,6 +529,97 @@ fn latest_release(api: str, token: str, repo: str) -> Option<registry.GhRelease>
     }
 }
 
+fn hint_match_count(assets: Vec<registry.GhAsset>, hint: str) -> u64 {
+    if hint.len() == 0 {
+        return 0
+    }
+    let lower = registry.ascii_lower(hint.clone())
+    let count = 0
+    for asset in assets {
+        if registry.ascii_lower(asset.name.clone()).contains(lower.clone()) {
+            count += 1
+        }
+    }
+    count
+}
+
+fn archive_rank(name: str) -> u64 {
+    let lower = registry.ascii_lower(name.clone())
+    if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") || lower.ends_with(".tar.xz") || lower.ends_with(".zip") {
+        2
+    } else if lower.ends_with(".dmg") {
+        1
+    } else {
+        0
+    }
+}
+
+fn looks_like_version(part: str) -> bool {
+    let text = if part.starts_with("v") || part.starts_with("V") {
+        part[1..part.len()].clone()
+    } else {
+        part.clone()
+    }
+    if text.is_empty() {
+        return false
+    }
+    let has_digit = false
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b >= 48 && b <= 57 {
+            has_digit = true
+        } else if b != 46 {
+            return false
+        }
+    }
+    has_digit
+}
+
+pub fn version_free_hint(asset_name: str) -> str {
+    let parts = asset_name.split("-")
+    let out: Vec<str> = []
+    let after_version = false
+    for part in parts {
+        if after_version {
+            out.push(part.clone())
+            continue
+        }
+        if registry.looks_like_version(part.clone()) && out.len() > 0 {
+            after_version = true
+            out.clear()
+            continue
+        }
+        out.push(part.clone())
+    }
+    if !after_version {
+        return asset_name.clone()
+    }
+    std.text.join(out, "-")
+}
+
+pub fn choose_asset_hint(assets: Vec<registry.GhAsset>, current: str, os: str) -> str {
+    if registry.hint_match_count(assets.clone(), current.clone()) == 1 {
+        return current.clone()
+    }
+    let best = ""
+    let best_rank = 0
+    for asset in assets {
+        let hint = registry.hint_from_asset(asset.name.clone(), os.clone())
+        if hint.len() == 0 {
+            continue
+        }
+        let rank = registry.archive_rank(asset.name.clone())
+        if best.len() == 0 || rank > best_rank {
+            best = asset.name.clone()
+            best_rank = rank
+        }
+    }
+    if best.len() == 0 {
+        return current.clone()
+    }
+    registry.version_free_hint(best)
+}
+
 pub fn evaluate_package(
     api: str,
     token: str,
@@ -550,6 +644,9 @@ pub fn evaluate_package(
             old_version: "".clone(),
             new_version: "".clone(),
             run_url: "".clone(),
+            asset_linux: "".clone(),
+            asset_windows: "".clone(),
+            asset_macos: "".clone(),
         })
     }
     let repo = data.repo.clone()
@@ -564,6 +661,9 @@ pub fn evaluate_package(
             old_version: "".clone(),
             new_version: "".clone(),
             run_url: "".clone(),
+            asset_linux: "".clone(),
+            asset_windows: "".clone(),
+            asset_macos: "".clone(),
         }),
     }
     let candidate = release.tag_name.clone()
@@ -576,6 +676,9 @@ pub fn evaluate_package(
             old_version: "".clone(),
             new_version: "".clone(),
             run_url: "".clone(),
+            asset_linux: "".clone(),
+            asset_windows: "".clone(),
+            asset_macos: "".clone(),
         })
     }
     if !registry.is_newer(candidate.clone(), current.clone()) {
@@ -587,6 +690,9 @@ pub fn evaluate_package(
             old_version: current,
             new_version: candidate,
             run_url: "".clone(),
+            asset_linux: "".clone(),
+            asset_windows: "".clone(),
+            asset_macos: "".clone(),
         })
     }
 
@@ -600,6 +706,9 @@ pub fn evaluate_package(
             old_version: current,
             new_version: candidate,
             run_url: "".clone(),
+            asset_linux: "".clone(),
+            asset_windows: "".clone(),
+            asset_macos: "".clone(),
         })
     }
 
@@ -622,9 +731,17 @@ pub fn evaluate_package(
                 old_version: current,
                 new_version: candidate,
                 run_url: "".clone(),
+                asset_linux: "".clone(),
+                asset_windows: "".clone(),
+                asset_macos: "".clone(),
             })
         }
     }
+
+    let assets = release.assets.clone()
+    let hint_linux = registry.choose_asset_hint(assets.clone(), data.asset_linux.clone(), "linux".clone())
+    let hint_windows = registry.choose_asset_hint(assets.clone(), data.asset_windows.clone(), "windows".clone())
+    let hint_macos = registry.choose_asset_hint(assets.clone(), data.asset_macos.clone(), "macos".clone())
 
     Option.Some(registry.EvalResult {
         name: name,
@@ -634,6 +751,9 @@ pub fn evaluate_package(
         old_version: current,
         new_version: candidate,
         run_url: provenance.run_url,
+        asset_linux: hint_linux,
+        asset_windows: hint_windows,
+        asset_macos: hint_macos,
     })
 }
 
@@ -680,6 +800,9 @@ fn apply_promotions(promotions: Vec<registry.EvalResult>) -> bool needs { std.sy
         }
         let updated = registry.PackageFile {
             version: item.new_version.clone(),
+            asset_linux: if item.asset_linux.len() > 0 { item.asset_linux.clone() } else { data.asset_linux.clone() },
+            asset_windows: if item.asset_windows.len() > 0 { item.asset_windows.clone() } else { data.asset_windows.clone() },
+            asset_macos: if item.asset_macos.len() > 0 { item.asset_macos.clone() } else { data.asset_macos.clone() },
             ..data
         }
         let out = std.bytes.Bytes.new()
@@ -798,4 +921,17 @@ test "trusted runner detection" {
         labels: Vec.new<str>(),
     }
     assert !registry.is_trusted_job(untrusted)
+}
+
+test "refreshes stale asset hints" {
+    let assets: Vec<registry.GhAsset> = []
+    assets.push(registry.GhAsset { name: "bzapfast-v0.0.17-x86_64-unknown-linux-gnu.tar.gz".clone() })
+    assets.push(registry.GhAsset { name: "bzapfast-v0.0.17-x86_64-pc-windows-msvc.zip".clone() })
+    assets.push(registry.GhAsset { name: "bzapfast-v0.0.17-x86_64-pc-windows-msvc-setup.exe".clone() })
+    assets.push(registry.GhAsset { name: "bzapfast-v0.0.17-macos-aarch64.tar.gz".clone() })
+    assets.push(registry.GhAsset { name: "bzapfast-v0.0.17-macos-aarch64.dmg".clone() })
+    assert registry.choose_asset_hint(assets.clone(), "linux-x86_64".clone(), "linux".clone()) == "x86_64-unknown-linux-gnu.tar.gz"
+    assert registry.choose_asset_hint(assets.clone(), "windows-x86_64".clone(), "windows".clone()) == "x86_64-pc-windows-msvc.zip"
+    assert registry.choose_asset_hint(assets.clone(), "macos-aarch64".clone(), "macos".clone()) == "macos-aarch64.tar.gz"
+    assert registry.choose_asset_hint(assets.clone(), "x86_64-unknown-linux-gnu.tar.gz".clone(), "linux".clone()) == "x86_64-unknown-linux-gnu.tar.gz"
 }
