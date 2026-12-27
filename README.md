@@ -83,7 +83,8 @@ GitHub-backed package for a newer release, then:
    already-pinned versions runs without a new review.
 
 The AI review prefers Agentastic's free Particle-1 model through the Agentastic
-CLI (`AGENTASTIC_API_KEY` secret, model `agentastic:code-free`). It falls back
+CLI (the signed-in OAuth session stored in the `AGENTASTIC_AUTH_JSON` secret,
+model `agentastic:code-free`). It falls back
 to the OpenCode CLI with `opencode/deepseek-v4.1-flash-free` (`OPENCODE_MODEL`),
 then to an OpenAI-compatible endpoint via `OPENROUTER_API_KEY` (default
 `particle-ai/particle-1:free`), `OPENAI_API_KEY`, or a custom endpoint via

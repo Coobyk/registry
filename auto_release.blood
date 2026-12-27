@@ -714,7 +714,7 @@ pub fn review_release(
     release: registry.GhRelease,
     old_version: str,
     new_version: str,
-) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
     if !registry.agentastic_configured() && registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.ReleaseReview {
             ok: false,

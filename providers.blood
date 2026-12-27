@@ -241,8 +241,26 @@ fn ai_candidates(provider: registry.AiProvider) -> Vec<str> needs { std.sys.Env 
     out
 }
 
-pub fn agentastic_configured() -> bool needs { std.sys.Env } {
-    (std.sys.Env.var("AGENTASTIC_API_KEY") ?? "").trim().len() > 0
+fn file_exists(path: str) -> bool needs { std.sys.Fs } {
+    try {
+        std.sys.Fs.exists(path)?
+    } catch {
+        _ => false
+    }
+}
+
+pub fn agentastic_configured() -> bool needs { std.sys.Env, std.sys.Fs } {
+    let key = (std.sys.Env.var("AGENTASTIC_API_KEY") ?? "").trim().clone()
+    if key.len() > 0 {
+        return true
+    }
+    if std.sys.Env.var("AGENTASTIC_AUTH_FILE") is .Some(path) {
+        if registry.file_exists(path.clone()) {
+            return true
+        }
+    }
+    let home = std.sys.Env.var("HOME") ?? ""
+    home.len() > 0 && registry.file_exists("${home}/.config/agentastic/config/auth.json")
 }
 
 @derive(std.Json)
@@ -335,7 +353,7 @@ pub fn opencode_chat(model: str, system: str, user: str) -> Result<str, str> nee
 /// Calls the configured review backend in priority order: Agentastic
 /// (free Particle-1 via its CLI), OpenCode CLI, then an OpenAI-compatible
 /// HTTP provider. Collects errors and tries the next backend on failure.
-pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
     let errors = "".clone()
     let agentastic_model = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
     if registry.agentastic_configured() {
@@ -414,7 +432,7 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
     Result.Err(last_error)
 }
 
-pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock, http.Client, std.sys.Process } {
+pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Clock, http.Client, std.sys.Process } {
     let opencode = registry.opencode_model()
     let provider = registry.ai_provider()
     let agentastic = registry.agentastic_configured()

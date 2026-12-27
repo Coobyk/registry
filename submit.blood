@@ -222,7 +222,7 @@ fn review_submission(
     description: str,
     release: registry.GhRelease,
     submitter: str,
-) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
     let tag = release.tag_name.clone()
     let diff_text = if registry.previous_release_tag(api.clone(), token.clone(), repo.clone(), tag.clone()) is .Some(previous) {
         let diff = registry.build_diff(api.clone(), token.clone(), repo.clone(), previous, tag.clone())

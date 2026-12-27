@@ -180,7 +180,7 @@ pub fn parse_review_verdict(text: str) -> Option<registry.ReviewVerdict> {
 }
 
 /// Runs two independent AI passes and requires both to approve with non-high risk.
-pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
     if !registry.agentastic_configured() && registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.JudgeResult {
             ok: false,

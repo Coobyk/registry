@@ -40,6 +40,15 @@ jobs:
         run: |
           curl -fsSL https://releases.agentastic.ai/agent/install.sh | sh
           echo "$HOME/.agentastic/bin" >> "$GITHUB_PATH"
+      - name: Configure Agentastic session
+        env:
+          AGENTASTIC_AUTH_JSON: ${{ secrets.AGENTASTIC_AUTH_JSON }}
+        run: |
+          if [ -n "$AGENTASTIC_AUTH_JSON" ]; then
+            mkdir -p "$HOME/.config/agentastic/config"
+            printf '%s' "$AGENTASTIC_AUTH_JSON" > "$HOME/.config/agentastic/config/auth.json"
+            chmod 600 "$HOME/.config/agentastic/config/auth.json"
+          fi
       - name: Promote verified releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -47,7 +56,6 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
           OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
-          AGENTASTIC_API_KEY: ${{ secrets.AGENTASTIC_API_KEY }}
           AGENTASTIC_MODEL: ${{ vars.AGENTASTIC_MODEL }}
         run: |
           if [ "${{ inputs.ping }}" = "true" ]; then
