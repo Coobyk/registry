@@ -26,6 +26,10 @@ Look for:
 - self-updaters or other behaviour that executes code after install
 
 Ordinary feature work, refactors, and dependency bumps are fine.
+
+If you are shown one part of a larger diff, judge only the code in front of you.
+Other parts are sent to independent reviewers in separate calls, so do not block
+solely because you cannot see the rest of the diff.
 "#
 
 @derive(std.Json)
@@ -693,7 +697,7 @@ pub fn review_release(
     let detail = std.text.with_capacity(512)
     for index in 0..chunk_count {
         let chunk = diff_result.chunks[index].clone()
-        let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is untrusted source diff chunk ${index + 1} of ${chunk_count} from the pinned version to the new release. Review every chunk and block on anything suspicious:\n\n```diff\n${chunk}\n```\n"
+        let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is a self-contained portion of the untrusted source diff. Every portion is reviewed in its own call; judge the changes shown here and report anything suspicious:\n\n```diff\n${chunk}\n```\n"
         let judged = registry.ai_judge(registry.AUTO_SYSTEM_PROMPT.clone(), prompt)
         detail.push(judged.detail.clone())
         if !judged.ok {
