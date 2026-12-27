@@ -45,14 +45,14 @@
       "source": "github",
       "repo": "Coobyk/bzapfast",
       "description": "ZapFast desktop client with a Blood frontend",
-      "version": "v0.0.22",
+      "version": "v0.0.26",
       "kind": "desktop",
       "executable": "bzapfast",
       "asset_linux": "x86_64-unknown-linux-gnu.tar.gz",
       "asset_windows": "x86_64-pc-windows-msvc.zip",
       "asset_macos": "macos-aarch64.tar.gz",
-      "asset_linux_blake3": "929e98b957e4dc25f9b693655fe2cc6c04597c966365b777732d51a964eab935",
-      "asset_windows_blake3": "82ea7bd3fc24cf15c2dd14917d01b0bb1d07d5cdc33087813d90ca877a88a363",
+      "asset_linux_blake3": "a0ebb67203bb6091cd795850b03d1f3f645f6aa0ac6998bacb1b1060836bc933",
+      "asset_windows_blake3": "3fcbccb07a6daaf639603440b54e73b81da21df36af5830d9c33da4c7143d389",
       "asset_macos_blake3": "7077201d12e07d6d27407754e2ca6b28a7b4b10f9a8e02893cf0a33c9113ac45"
     },
     {
