@@ -113,13 +113,13 @@ pub fn http_get(url: str, accept: str, token: Option<str>) -> registry.HttpResul
     let attempt: u64 = 0
     while attempt < 3 {
         let result = registry.http_get_once(url.clone(), accept.clone(), token.clone())
-        let transient = result.status == 0 || result.status == 429 || result.status >= 500
+        let transient = result.status == 0 || result.status == 403 || result.status == 429 || result.status >= 500
         if !transient {
             return result
         }
         attempt += 1
         if attempt < 3 {
-            std.time.sleep(std.time.seconds(attempt.to_i64()))
+            std.time.sleep(std.time.seconds(attempt.to_i64() * 2))
         }
     }
     registry.HttpResult { ok: false, status: 0, body: "request failed after retries".clone() }
