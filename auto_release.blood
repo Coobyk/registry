@@ -324,6 +324,8 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
         shas.push(commit.parents[0].sha.clone())
     }
     let untrusted: Vec<str> = []
+    let best: Option<registry.Provenance> = Option.None
+    let best_score: u64 = 0
 
     for sha in shas {
         let runs_result = registry.gh_get(
@@ -389,17 +391,33 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
                 }
             }
             if all_trusted {
-                return registry.Provenance {
-                    ok: true,
-                    reason: "".clone(),
-                    run_url: (run.html_url ?? "").clone(),
-                    workflow: (run.name ?? "").clone(),
-                    workflow_path: (run.path ?? "").clone(),
-                    runners: runners,
+                let score: u64 = 1
+                let strong = false
+                for job in successful {
+                    let job_name = registry.ascii_lower((job.name ?? "").clone())
+                    if job_name.contains("publish") || job_name.contains("release") {
+                        strong = true
+                    }
+                }
+                let final_score = if strong { 2 } else { score }
+                if final_score > best_score {
+                    best_score = final_score
+                    best = Option.Some(registry.Provenance {
+                        ok: true,
+                        reason: "".clone(),
+                        run_url: (run.html_url ?? "").clone(),
+                        workflow: (run.name ?? "").clone(),
+                        workflow_path: (run.path ?? "").clone(),
+                        runners: runners,
+                    })
                 }
             }
             untrusted.push((run.html_url ?? "${run.id}").clone())
         }
+    }
+
+    if best is .Some(value) {
+        return value
     }
 
     let joined = std.text.join(untrusted.clone(), ", ")
