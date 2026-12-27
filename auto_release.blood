@@ -27,6 +27,13 @@ Look for:
 
 Ordinary feature work, refactors, and dependency bumps are fine.
 
+Do NOT block for ordinary supply-chain hygiene when it does not introduce
+attacker-controlled code: actions referenced by tag instead of commit SHA,
+downloading an official upstream toolchain/installer from its official GitHub
+repository without an extra checksum, or a lockfile refreshed during the build.
+Only block when the workflow or code actually runs untrusted or
+attacker-controlled content, leaks secrets, or is unrelated/malicious.
+
 If you are shown one part of a larger diff, judge only the code in front of you.
 Other parts are sent to independent reviewers in separate calls, so do not block
 solely because you cannot see the rest of the diff.

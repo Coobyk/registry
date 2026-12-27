@@ -23,6 +23,13 @@ code, leaking secrets, or uploading unexpected files. If you cannot see the
 assets being built and uploaded, block.
 
 Ordinary feature work and dependency bumps are fine.
+
+Do NOT block for ordinary supply-chain hygiene when it does not introduce
+attacker-controlled code: actions referenced by tag instead of commit SHA,
+downloading an official upstream toolchain/installer from its official GitHub
+repository without an extra checksum, or a lockfile refreshed during the build.
+Only block when the workflow or code actually runs untrusted or
+attacker-controlled content, leaks secrets, or is unrelated/malicious.
 "#
 
 @derive(std.Json)
