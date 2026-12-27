@@ -173,8 +173,8 @@ pub fn http_post_json(url: str, token: str, body: str) -> registry.HttpResult ne
         let req = req.with_bearer(token)?
         let req = req.with_timeout(http.ClientTimeout {
             connect_ms: 10_000,
-            headers_ms: 90_000,
-            total_ms: 120_000,
+            headers_ms: 60_000,
+            total_ms: 75_000,
             idle_ms: 30_000,
         })
         let req = req.with_json_body(body)
@@ -254,25 +254,25 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
         }
         let encoded = std.json.encode<registry.ChatRequest>(request)
         let attempt: u64 = 0
-        while attempt < 3 {
+        while attempt < 2 {
             let result = registry.http_post_json(provider.url.clone(), provider.key.clone(), encoded.clone())
             if result.ok {
                 match registry.parse_chat_response(result.body.clone()) {
                     Option.Some(text) => return Result.Ok(text),
                     Option.None => {
                         last_error = "${model}: empty or invalid response".clone()
-                        attempt = 3
+                        attempt = 2
                     }
                 }
             } else {
                 last_error = "${model}: HTTP ${result.status}: ${result.body}".clone()
                 if result.status == 429 || result.status >= 500 {
                     attempt += 1
-                    if attempt < 3 {
-                        std.time.sleep(std.time.seconds(attempt.to_i64() * 2))
+                    if attempt < 2 {
+                        std.time.sleep(std.time.seconds(2))
                     }
                 } else {
-                    attempt = 3
+                    attempt = 2
                 }
             }
         }

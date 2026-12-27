@@ -516,7 +516,7 @@ pub struct DiffResult {
     pub reason: str,
 }
 
-const AUTO_MAX_CHUNK_CHARS: u64 = 24000
+const AUTO_MAX_CHUNK_CHARS: u64 = 9000
 const AUTO_MAX_TOTAL_CHARS: u64 = 320000
 
 fn incomplete_diff(reason: str) -> registry.DiffResult {
@@ -698,6 +698,7 @@ pub fn review_release(
         detail.push(judged.detail.clone())
         if !judged.ok {
             all_ok = false
+            break
         }
     }
     registry.ReleaseReview { ok: all_ok, detail: detail }
