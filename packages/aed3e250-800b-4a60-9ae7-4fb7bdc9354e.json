@@ -10,5 +10,10 @@
   "asset_macos": "macos-aarch64.tar.gz",
   "asset_linux_blake3": "21c9d44c271d82d9d8fd6e6aedb8aca7f3c01b1a672cb00807a0aef4f0b369bb",
   "asset_windows_blake3": "682b59972d97876d26ea168f568985f361a52c0fc07f0ff94fbe5aaa38a6c046",
-  "asset_macos_blake3": "3f621ae2e7a6ad154bf0fcf27aba7760c0d5ae5eedec7238ff3b769edd6d74e8"
+  "asset_macos_blake3": "3f621ae2e7a6ad154bf0fcf27aba7760c0d5ae5eedec7238ff3b769edd6d74e8",
+  "platforms": [
+    "linux",
+    "windows",
+    "macos"
+  ]
 }

@@ -6,5 +6,8 @@
   "description": "A fast tree rewrite in Blood",
   "version": "v0.2.1",
   "asset_linux": "btree-linux-x86_64.tar.gz",
-  "asset_linux_blake3": "5f17113c5afff8fd4ee761ca2e0136b0367e5339c42d27ac3557451c1163cb97"
+  "asset_linux_blake3": "5f17113c5afff8fd4ee761ca2e0136b0367e5339c42d27ac3557451c1163cb97",
+  "platforms": [
+    "linux"
+  ]
 }

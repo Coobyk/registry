@@ -10,5 +10,9 @@
   "asset_linux": "x86_64-linux.tar.gz",
   "asset_windows": "x86_64-windows.zip",
   "asset_linux_blake3": "0889942fb6fea3dad44d19cea3e6a5dad8ed862b10ae1de3583a00600b6d8a8c",
-  "asset_windows_blake3": "e50734f0cd5148b6a45a039e74677e5de0e3e2dd184e85efbb56f04f8abe3797"
+  "asset_windows_blake3": "e50734f0cd5148b6a45a039e74677e5de0e3e2dd184e85efbb56f04f8abe3797",
+  "platforms": [
+    "linux",
+    "windows"
+  ]
 }

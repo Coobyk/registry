@@ -12,5 +12,10 @@
   "asset_macos": "tdrive-macos-aarch64-0.3.13.tar.gz",
   "asset_linux_blake3": "0a573ddcadbf4f5853d7ea023710893d03f067d1c9a889435f371ff03c4f1424",
   "asset_windows_blake3": "7d23c2e552d77e1e0ab22cfa54e6ad17f2f3a96e39d950cf4c9c119dffcdebee",
-  "asset_macos_blake3": "779b023a783fb6e6384e428cb667c7e12ca1e1a0f7c4aff031142875a149aca8"
+  "asset_macos_blake3": "779b023a783fb6e6384e428cb667c7e12ca1e1a0f7c4aff031142875a149aca8",
+  "platforms": [
+    "linux",
+    "windows",
+    "macos"
+  ]
 }

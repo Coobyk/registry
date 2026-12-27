@@ -13,7 +13,12 @@
       "asset_macos": "macos-aarch64",
       "asset_linux_blake3": "075f53b2d1b11cf7ee1d89ed1f6e9fd76583062cfd2caf70e7da5b3e46fcd652",
       "asset_windows_blake3": "3ce3359e26c84df8072f935db71fb86c9a5d9aa0c105c522f4c13da02125df4c",
-      "asset_macos_blake3": "a07e61536523363b44b9a3976fc9d8ed869a33ab8dda01368ba94591884138c1"
+      "asset_macos_blake3": "a07e61536523363b44b9a3976fc9d8ed869a33ab8dda01368ba94591884138c1",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "c22453ab-2eed-4030-8c30-67e9612cff0a",
@@ -27,7 +32,12 @@
       "asset_macos": "macos-aarch64.tar.gz",
       "asset_linux_blake3": "fc46a88840456787446ae4ff926ab9196262cf19af8d94e3c50bcfb01ba7bc33",
       "asset_windows_blake3": "7b9ed6905c70dd59b603dd703d74ceb1cddfab9b3b8b815f5baf18d84b7206f6",
-      "asset_macos_blake3": "204d6828b8a492d68a9e486be673143ff995fbb565f6500f9d5d573c4021eaef"
+      "asset_macos_blake3": "204d6828b8a492d68a9e486be673143ff995fbb565f6500f9d5d573c4021eaef",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "aed5e0b2-b63c-4b9e-aa10-f9917451514c",
@@ -37,7 +47,10 @@
       "description": "A fast tree rewrite in Blood",
       "version": "v0.2.1",
       "asset_linux": "btree-linux-x86_64.tar.gz",
-      "asset_linux_blake3": "5f17113c5afff8fd4ee761ca2e0136b0367e5339c42d27ac3557451c1163cb97"
+      "asset_linux_blake3": "5f17113c5afff8fd4ee761ca2e0136b0367e5339c42d27ac3557451c1163cb97",
+      "platforms": [
+        "linux"
+      ]
     },
     {
       "id": "24779a87-9aae-4186-87db-9aaedccf79d8",
@@ -45,15 +58,19 @@
       "source": "github",
       "repo": "Coobyk/bzapfast",
       "description": "ZapFast desktop client with a Blood frontend",
-      "version": "v0.0.27",
+      "version": "v0.0.28",
       "kind": "desktop",
       "executable": "bzapfast",
       "asset_linux": "x86_64-unknown-linux-gnu.tar.gz",
       "asset_windows": "x86_64-pc-windows-msvc.zip",
       "asset_macos": "macos-aarch64.tar.gz",
-      "asset_linux_blake3": "5fd3bfea8aea94f09d61dd18a1883749e0c58614ad2f34cc4cbac4d7d569e355",
-      "asset_windows_blake3": "14255b39b523d41ec5d2b3ac7a7a7c41bdd9f876f5b78fd897d5429e208c66d3",
-      "asset_macos_blake3": "7077201d12e07d6d27407754e2ca6b28a7b4b10f9a8e02893cf0a33c9113ac45"
+      "asset_linux_blake3": "6734091a467da4864073b86e6f903aaf255de6c7c424ec519d72e1e5ca032c92",
+      "asset_windows_blake3": "adacf5e3db217025a01296169b5638f2304b99f34dfa0460349ea56e34e2c9cf",
+      "asset_macos_blake3": "7077201d12e07d6d27407754e2ca6b28a7b4b10f9a8e02893cf0a33c9113ac45",
+      "platforms": [
+        "linux",
+        "windows"
+      ]
     },
     {
       "id": "f82f55e1-789a-4294-acb0-2ef28ba45575",
@@ -67,7 +84,11 @@
       "asset_linux": "x86_64-linux.tar.gz",
       "asset_windows": "x86_64-windows.zip",
       "asset_linux_blake3": "0889942fb6fea3dad44d19cea3e6a5dad8ed862b10ae1de3583a00600b6d8a8c",
-      "asset_windows_blake3": "e50734f0cd5148b6a45a039e74677e5de0e3e2dd184e85efbb56f04f8abe3797"
+      "asset_windows_blake3": "e50734f0cd5148b6a45a039e74677e5de0e3e2dd184e85efbb56f04f8abe3797",
+      "platforms": [
+        "linux",
+        "windows"
+      ]
     },
     {
       "id": "fc91108b-0eb9-468f-b284-2b5355837365",
@@ -83,7 +104,12 @@
       "asset_macos": "macos-aarch64.dmg",
       "asset_linux_blake3": "264fb42fcc131988a8960d356e7405ecea7c1bab4e0750be2634bb6fe5b2a5f4",
       "asset_windows_blake3": "f9d170671524633d969ee3a3a5b91c1cb85f5811c2fee4222726186c213c354e",
-      "asset_macos_blake3": "36e9b20b345b000f2ecb6830dc041eba205c473fe81e7953e15715a968d5cd93"
+      "asset_macos_blake3": "36e9b20b345b000f2ecb6830dc041eba205c473fe81e7953e15715a968d5cd93",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "d5e0d7db-21fd-453c-b8b6-b24964b96bf7",
@@ -97,7 +123,12 @@
       "asset_macos": "macos-arm64.tar.gz",
       "asset_linux_blake3": "082cafc48243470e72e34912736a8d662d0125081a5778e76287bf78cf262dec",
       "asset_windows_blake3": "161555a981baa9ce7581fdd27db0b0f5dd2f3604cdf842c6a7fad0f6ea9785b2",
-      "asset_macos_blake3": "8c36bf3f5937da68b0f0df1f063146c091b7a1cf5a582aa27ddb11266787375c"
+      "asset_macos_blake3": "8c36bf3f5937da68b0f0df1f063146c091b7a1cf5a582aa27ddb11266787375c",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "aed3e250-800b-4a60-9ae7-4fb7bdc9354e",
@@ -111,7 +142,12 @@
       "asset_macos": "macos-aarch64.tar.gz",
       "asset_linux_blake3": "21c9d44c271d82d9d8fd6e6aedb8aca7f3c01b1a672cb00807a0aef4f0b369bb",
       "asset_windows_blake3": "682b59972d97876d26ea168f568985f361a52c0fc07f0ff94fbe5aaa38a6c046",
-      "asset_macos_blake3": "3f621ae2e7a6ad154bf0fcf27aba7760c0d5ae5eedec7238ff3b769edd6d74e8"
+      "asset_macos_blake3": "3f621ae2e7a6ad154bf0fcf27aba7760c0d5ae5eedec7238ff3b769edd6d74e8",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "23208fae-21fe-4a7c-b1f5-40793c8716b6",
@@ -127,7 +163,12 @@
       "asset_macos": "macos-aarch64.dmg",
       "asset_linux_blake3": "34638dc14077d840abc24d7a70a898123200646a1ab7ccc9fa1cb1c6edaeeb85",
       "asset_windows_blake3": "6e046ccdb881027d7b6255348f08c2822882744f30cbf2a20c267d503b026f09",
-      "asset_macos_blake3": "92036ff9068a1e4c3c3103487e228f57cfed079c71e943ee6b05f4c444de0b8e"
+      "asset_macos_blake3": "92036ff9068a1e4c3c3103487e228f57cfed079c71e943ee6b05f4c444de0b8e",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "c5300c16-dfb8-4f7a-bb81-c7b76d52576c",
@@ -143,7 +184,12 @@
       "asset_macos": "tdrive-macos-aarch64-0.3.13.tar.gz",
       "asset_linux_blake3": "0a573ddcadbf4f5853d7ea023710893d03f067d1c9a889435f371ff03c4f1424",
       "asset_windows_blake3": "7d23c2e552d77e1e0ab22cfa54e6ad17f2f3a96e39d950cf4c9c119dffcdebee",
-      "asset_macos_blake3": "779b023a783fb6e6384e428cb667c7e12ca1e1a0f7c4aff031142875a149aca8"
+      "asset_macos_blake3": "779b023a783fb6e6384e428cb667c7e12ca1e1a0f7c4aff031142875a149aca8",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ]
     },
     {
       "id": "eadfabdd-24c2-43d8-aae4-bb2859fb34d6",
@@ -151,11 +197,15 @@
       "source": "github",
       "repo": "Coobyk/tool",
       "description": "Install and update release packages",
-      "version": "v0.1.36",
+      "version": "v0.1.37",
       "asset_linux": "tool-linux-x86_64.tar.gz",
       "asset_windows": "tool-windows-x86_64.zip",
-      "asset_linux_blake3": "5eff2f12d899357df096296fa4fe9d93d8c167f2c67745044327fe7b1e29c5f5",
-      "asset_windows_blake3": "5bb9a06c3979db5b858d6428e8ad5445bc6769836d3a9e30d15095cdac8b06bc"
+      "asset_linux_blake3": "670152c4078779ea99817b01ebc9b73e278ff97c52549607c5e7cf4af36de47e",
+      "asset_windows_blake3": "b6688f037bb3aa1aded36e61f203dcc6e770ce43de3f2d0549683062d7acdc89",
+      "platforms": [
+        "linux",
+        "windows"
+      ]
     }
   ]
 }
