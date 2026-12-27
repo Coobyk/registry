@@ -34,7 +34,7 @@
       "source": "github",
       "repo": "Coobyk/bzapfast",
       "description": "ZapFast desktop client with a Blood frontend",
-      "version": "v0.0.19",
+      "version": "v0.0.20",
       "kind": "desktop",
       "executable": "bzapfast",
       "asset_linux": "x86_64-unknown-linux-gnu.tar.gz",
