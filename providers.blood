@@ -282,7 +282,10 @@ pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Clie
             .Err(error) => {
                 let provider = registry.ai_provider()
                 if provider is .Some(selected) {
-                    return registry.ai_chat(selected, system, user)
+                    match registry.ai_chat(selected, system, user) {
+                        .Ok(text) => return Result.Ok(text),
+                        .Err(http_error) => return Result.Err("opencode: ${error}; fallback: ${http_error}"),
+                    }
                 }
                 return Result.Err(error)
             }
