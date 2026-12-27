@@ -176,6 +176,7 @@ pub struct EvalResult {
     pub asset_windows_blake3: str
     pub asset_macos_blake3: str
     pub platforms: Vec<str>
+    pub review_detail: str
 }
 
 pub fn ascii_lower(text: str) -> str {
@@ -914,6 +915,7 @@ fn quick_result(
         asset_windows_blake3: "".clone(),
         asset_macos_blake3: "".clone(),
         platforms: Vec.new<str>(),
+        review_detail: "".clone(),
     }
 }
 
@@ -1025,6 +1027,7 @@ pub fn evaluate_package(
         workflow_paths: Vec.new<str>(),
         runners: Vec.new<str>(),
     }
+    let review_detail = "".clone()
     if newer {
         let checked = registry.check_provenance(api.clone(), token.clone(), repo.clone(), candidate.clone())
         if !checked.ok {
@@ -1044,6 +1047,7 @@ pub fn evaluate_package(
                     "".clone(), current, candidate, "".clone(),
                 ))
             }
+            review_detail = review.detail.clone()
         }
         provenance.run_url = checked.run_url
         provenance.workflow = checked.workflow
@@ -1115,6 +1119,7 @@ pub fn evaluate_package(
         asset_windows_blake3: digest_windows,
         asset_macos_blake3: digest_macos,
         platforms: derived_platforms,
+        review_detail: review_detail,
     })
 }
 
@@ -1190,6 +1195,16 @@ fn apply_promotions(promotions: Vec<registry.EvalResult>) -> bool needs { std.sy
         std.sys.write_text(item.path.clone(), "${encoded}\n") catch {
             _ => return false
         }
+        if item.review_detail.len() > 0 {
+            let body = "# ${item.name} ${item.new_version}\n\n${item.old_version} -> ${item.new_version}\n\n${item.review_detail}\n"
+            let _ = try {
+                std.sys.Fs.make_dir_all("reviews")?
+                std.sys.write_text("reviews/${item.name}.md", body)?
+                true
+            } catch {
+                _ => false
+            }
+        }
     }
     registry.deploy(false) == 0
 }
@@ -1209,7 +1224,7 @@ fn commit_and_push(promotions: Vec<registry.EvalResult>) -> bool needs { std.sys
     if !configured_name { return false }
     let configured_email = registry.run_git(["config".clone(), "user.email".clone(), "41898282+github-actions[bot]@users.noreply.github.com".clone()].clone(), false)
     if !configured_email { return false }
-    let staged = registry.run_git(["add".clone(), "packages".clone(), "registry.json".clone()].clone(), false)
+    let staged = registry.run_git(["add".clone(), "packages".clone(), "registry.json".clone(), "reviews".clone()].clone(), false)
     if !staged { return false }
     if registry.git_succeeded(["diff".clone(), "--cached".clone(), "--quiet".clone()].clone()) {
         std.sys.Stdio.write_out("No changes to commit\n") catch { _ => () }
@@ -1243,6 +1258,9 @@ pub fn auto_release(dry_run: bool, skip_ai: bool, only: Option<str>) -> u8 needs
             if result.status == "promote" {
                 promotions.push(result.clone())
                 std.sys.Stdio.write_out("${result.name}: promote ${result.old_version} -> ${result.new_version} (run ${result.run_url})\n") catch { _ => () }
+                if result.review_detail.len() > 0 {
+                    std.sys.Stdio.write_out("${result.name}: review:\n${result.review_detail}\n") catch { _ => () }
+                }
             } else if result.status == "blocked" {
                 std.sys.Stdio.eprintln("${result.name}: blocked: ${result.detail}")
                 failures = true
