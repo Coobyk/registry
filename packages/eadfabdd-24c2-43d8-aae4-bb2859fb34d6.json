@@ -4,7 +4,7 @@
   "source": "github",
   "repo": "Coobyk/tool",
   "description": "Install and update release packages",
-  "version": "v0.1.27",
+  "version": "v0.1.28",
   "asset_linux": "tool-linux-x86_64.tar.gz",
   "asset_windows": "tool-windows-x86_64.zip"
 }
