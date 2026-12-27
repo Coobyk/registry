@@ -142,7 +142,7 @@ pub struct Provenance {
     pub reason: str
     pub run_url: str
     pub workflow: str
-    pub workflow_path: str
+    pub workflow_paths: Vec<str>
     pub runners: Vec<str>
 }
 
@@ -286,11 +286,6 @@ fn release_event(event: str) -> bool {
     event == "push" || event == "release" || event == "workflow_dispatch"
 }
 
-fn looks_like_release(job_name: str) -> bool {
-    let lower = registry.ascii_lower(job_name.trim().clone())
-    lower.contains("release") || lower.contains("publish") || lower.contains("dist") ||
-        lower.contains("package") || lower.contains("build") || lower.contains("artifact")
-}
 
 pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.Provenance needs { http.Client, std.sys.Clock } {
     let encoded_tag = registry.encode_component(tag.clone())
@@ -301,7 +296,7 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
             reason: "could not resolve the release commit".clone(),
             run_url: "".clone(),
             workflow: "".clone(),
-            workflow_path: "".clone(),
+            workflow_paths: Vec.new<str>(),
             runners: Vec.new<str>(),
         }
     }
@@ -313,7 +308,7 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
             reason: "could not read the release commit".clone(),
             run_url: "".clone(),
             workflow: "".clone(),
-            workflow_path: "".clone(),
+            workflow_paths: Vec.new<str>(),
             runners: Vec.new<str>(),
         }
     }
@@ -324,8 +319,10 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
         shas.push(commit.parents[0].sha.clone())
     }
     let untrusted: Vec<str> = []
-    let best: Option<registry.Provenance> = Option.None
-    let best_score: u64 = 0
+    let workflow_paths: Vec<str> = []
+    let run_url = "".clone()
+    let workflow_name = "".clone()
+    let runners_all: Vec<str> = []
 
     for sha in shas {
         let runs_result = registry.gh_get(
@@ -370,54 +367,40 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
             if successful.len() == 0 {
                 continue
             }
-            let looks_release = false
-            for job in successful {
-                if registry.looks_like_release(job.name ?? "") {
-                    looks_release = true
-                }
-            }
-            if !looks_release {
-                continue
-            }
             let all_trusted = true
-            let runners: Vec<str> = []
             for job in successful {
                 if !registry.is_trusted_job(job.clone()) {
                     all_trusted = false
                 }
                 let runner = job.runner_name ?? job.runner_group_name ?? "unknown"
-                if !runners.contains(runner) {
-                    runners.push(runner.clone())
+                if !runners_all.contains(runner) {
+                    runners_all.push(runner.clone())
                 }
             }
             if all_trusted {
-                let score: u64 = 1
-                let strong = false
-                for job in successful {
-                    let job_name = registry.ascii_lower((job.name ?? "").clone())
-                    if job_name.contains("publish") || job_name.contains("release") {
-                        strong = true
-                    }
+                if run_url.len() == 0 {
+                    run_url = (run.html_url ?? "").clone()
+                    workflow_name = (run.name ?? "").clone()
                 }
-                let final_score = if strong { 2 } else { score }
-                if final_score > best_score {
-                    best_score = final_score
-                    best = Option.Some(registry.Provenance {
-                        ok: true,
-                        reason: "".clone(),
-                        run_url: (run.html_url ?? "").clone(),
-                        workflow: (run.name ?? "").clone(),
-                        workflow_path: (run.path ?? "").clone(),
-                        runners: runners,
-                    })
+                let path = (run.path ?? "").clone()
+                if path.len() > 0 && !workflow_paths.contains(path.clone()) {
+                    workflow_paths.push(path.clone())
                 }
+            } else {
+                untrusted.push((run.html_url ?? "${run.id}").clone())
             }
-            untrusted.push((run.html_url ?? "${run.id}").clone())
         }
     }
 
-    if best is .Some(value) {
-        return value
+    if workflow_paths.len() > 0 || run_url.len() > 0 {
+        return registry.Provenance {
+            ok: true,
+            reason: "".clone(),
+            run_url: run_url,
+            workflow: workflow_name,
+            workflow_paths: workflow_paths,
+            runners: runners_all,
+        }
     }
 
     let joined = std.text.join(untrusted.clone(), ", ")
@@ -431,7 +414,7 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
         reason: reason,
         run_url: "".clone(),
         workflow: "".clone(),
-        workflow_path: "".clone(),
+        workflow_paths: Vec.new<str>(),
         runners: Vec.new<str>(),
     }
 }
@@ -517,7 +500,7 @@ pub fn review_release(
     api: str,
     token: str,
     repo: str,
-    workflow_path: str,
+    workflow_paths: Vec<str>,
     package_name: str,
     release: registry.GhRelease,
     old_version: str,
@@ -540,11 +523,12 @@ pub fn review_release(
     let asset_list = if assets.len() > 0 { std.text.join(assets, ", ") } else { "(none)".clone() }
     let notes = registry.truncate((release.body ?? "").clone(), registry.AUTO_MAX_RELEASE_NOTES_CHARS)
     let title = if release.name is .Some(value) && value.len() > 0 { value.clone() } else { release.tag_name.clone() }
-    let workflow_source = registry.fetch_workflow_source(api.clone(), token.clone(), repo.clone(), new_version.clone(), workflow_path.clone())
-    let workflow_block = if workflow_source.len() > 0 {
-        "\nThe CI workflow that produced this release (${workflow_path}):\n\n```yaml\n${registry.truncate(workflow_source, registry.AUTO_MAX_DIFF_CHARS)}\n```\n"
-    } else {
-        "".clone()
+    let workflow_block = std.text.with_capacity(512)
+    for path in workflow_paths {
+        let source = registry.fetch_workflow_source(api.clone(), token.clone(), repo.clone(), new_version.clone(), path.clone())
+        if source.len() > 0 {
+            workflow_block.push("\nWorkflow ${path}:\n\n```yaml\n${registry.truncate(source, registry.AUTO_MAX_DIFF_CHARS)}\n```\n")
+        }
     }
     let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is the untrusted source diff from the pinned version to the new release:\n\n```diff\n${diff_text}\n```\n"
 
@@ -769,7 +753,7 @@ pub fn evaluate_package(
             api.clone(),
             token.clone(),
             repo.clone(),
-            provenance.workflow_path.clone(),
+            provenance.workflow_paths.clone(),
             name.clone(),
             release.clone(),
             current.clone(),
