@@ -4,5 +4,11 @@
   "source": "github",
   "repo": "Coobyk/oblyx",
   "description": "Convert Goodnotes and Notability files to PDF, PNG, and SVG",
-  "version": "v0.2.9"
+  "version": "v0.2.9",
+  "asset_linux": "linux-x64.tar.gz",
+  "asset_windows": "windows-x64.zip",
+  "asset_macos": "macos-arm64.tar.gz",
+  "asset_linux_blake3": "082cafc48243470e72e34912736a8d662d0125081a5778e76287bf78cf262dec",
+  "asset_windows_blake3": "161555a981baa9ce7581fdd27db0b0f5dd2f3604cdf842c6a7fad0f6ea9785b2",
+  "asset_macos_blake3": "8c36bf3f5937da68b0f0df1f063146c091b7a1cf5a582aa27ddb11266787375c"
 }

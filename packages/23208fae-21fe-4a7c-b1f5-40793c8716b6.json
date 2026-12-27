@@ -7,5 +7,10 @@
   "version": "v0.1.2",
   "kind": "desktop",
   "executable": "spectra",
-  "asset_windows": "windows-x86_64.exe"
+  "asset_linux": "linux-x86_64.tar.gz",
+  "asset_windows": "windows-x86_64.exe",
+  "asset_macos": "macos-aarch64.dmg",
+  "asset_linux_blake3": "34638dc14077d840abc24d7a70a898123200646a1ab7ccc9fa1cb1c6edaeeb85",
+  "asset_windows_blake3": "6e046ccdb881027d7b6255348f08c2822882744f30cbf2a20c267d503b026f09",
+  "asset_macos_blake3": "92036ff9068a1e4c3c3103487e228f57cfed079c71e943ee6b05f4c444de0b8e"
 }

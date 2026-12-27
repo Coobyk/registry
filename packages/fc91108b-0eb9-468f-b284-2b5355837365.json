@@ -7,5 +7,10 @@
   "version": "v0.2.0",
   "kind": "desktop",
   "executable": "mca-selector",
-  "asset_windows": "windows-x86_64-portable"
+  "asset_linux": "linux-x86_64.zip",
+  "asset_windows": "windows-x86_64-portable",
+  "asset_macos": "macos-aarch64.dmg",
+  "asset_linux_blake3": "264fb42fcc131988a8960d356e7405ecea7c1bab4e0750be2634bb6fe5b2a5f4",
+  "asset_windows_blake3": "f9d170671524633d969ee3a3a5b91c1cb85f5811c2fee4222726186c213c354e",
+  "asset_macos_blake3": "36e9b20b345b000f2ecb6830dc041eba205c473fe81e7953e15715a968d5cd93"
 }

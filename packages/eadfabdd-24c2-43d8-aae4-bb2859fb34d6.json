@@ -6,5 +6,7 @@
   "description": "Install and update release packages",
   "version": "v0.1.30",
   "asset_linux": "tool-linux-x86_64.tar.gz",
-  "asset_windows": "tool-windows-x86_64.zip"
+  "asset_windows": "tool-windows-x86_64.zip",
+  "asset_linux_blake3": "bd18fda214b9eb3856fcdfa85773612e9cf7061dfac9c7a71afa64f37144b1f5",
+  "asset_windows_blake3": "67d6cc8e56f80b6fe3ec8ede135cd7dee2679348f4587fa2a1e0498fb79c0569"
 }

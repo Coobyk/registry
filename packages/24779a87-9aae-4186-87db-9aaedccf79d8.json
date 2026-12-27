@@ -9,5 +9,8 @@
   "executable": "bzapfast",
   "asset_linux": "x86_64-unknown-linux-gnu.tar.gz",
   "asset_windows": "x86_64-pc-windows-msvc.zip",
-  "asset_macos": "macos-aarch64.tar.gz"
+  "asset_macos": "macos-aarch64.tar.gz",
+  "asset_linux_blake3": "929e98b957e4dc25f9b693655fe2cc6c04597c966365b777732d51a964eab935",
+  "asset_windows_blake3": "82ea7bd3fc24cf15c2dd14917d01b0bb1d07d5cdc33087813d90ca877a88a363",
+  "asset_macos_blake3": "7077201d12e07d6d27407754e2ca6b28a7b4b10f9a8e02893cf0a33c9113ac45"
 }
