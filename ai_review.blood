@@ -198,13 +198,29 @@ pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.C
             "This is independent review pass 2 of 2. Re-evaluate from scratch; do not assume the previous pass approved.".clone()
         }
         let pass_prompt = "${system}\n\n${phase}\n${registry.VERDICT_SCHEMA_HELP}"
-        let text = match registry.ai_chat(selected.clone(), pass_prompt, prompt.clone()) {
-            .Ok(value) => value,
-            .Err(error) => {
-                return registry.JudgeResult { ok: false, detail: "AI review request failed: ${error}" }
+        let parsed: Option<registry.ReviewVerdict> = Option.None
+        let attempts: u64 = 0
+        while attempts < 3 {
+            let text = match registry.ai_chat(selected.clone(), pass_prompt.clone(), prompt.clone()) {
+                .Ok(value) => value,
+                .Err(error) => {
+                    return registry.JudgeResult { ok: false, detail: "AI review request failed: ${error}" }
+                }
+            }
+            match registry.parse_review_verdict(text) {
+                Option.Some(verdict) => {
+                    parsed = Option.Some(verdict)
+                    break
+                }
+                Option.None => {
+                    attempts += 1
+                    if attempts < 3 {
+                        std.time.sleep(std.time.seconds(2))
+                    }
+                }
             }
         }
-        match registry.parse_review_verdict(text) {
+        match parsed {
             Option.Some(verdict) => {
                 detail.push("pass ${pass_index + 1}: verdict=${verdict.verdict} risk=${verdict.risk}\n")
                 for finding in verdict.findings {
