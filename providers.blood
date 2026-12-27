@@ -163,51 +163,75 @@ pub fn http_patch_json(url: str, token: str, body: str) -> registry.HttpResult n
     }
 }
 
-pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Clock } {
-    let messages: Vec<registry.ChatMessage> = []
-    messages.push(registry.ChatMessage { role: "system".clone(), content: system.clone() })
-    messages.push(registry.ChatMessage { role: "user".clone(), content: user.clone() })
-    let request = registry.ChatRequest {
-        model: provider.model.clone(),
-        temperature: 0.0,
-        messages: messages,
+fn parse_chat_response(body: str) -> Option<str> {
+    let parsed: Option<registry.ChatResponse> = try {
+        Option.Some(std.json.decode<registry.ChatResponse>(body)?)
+    } catch {
+        _ => Option.None
     }
-    let encoded = std.json.encode<registry.ChatRequest>(request)
-
-    let body_text = "".clone()
-    let last_error = "".clone()
-    let ok = false
-    let attempt: u64 = 0
-    while attempt < 4 && !ok {
-        let result = registry.http_post_json(provider.url.clone(), provider.key.clone(), encoded.clone())
-        if result.ok {
-            body_text = result.body.clone()
-            ok = true
-        } else {
-            last_error = "HTTP ${result.status}: ${result.body}".clone()
-            if result.status == 429 || result.status >= 500 {
-                attempt += 1
-                if attempt < 4 {
-                    std.time.sleep(std.time.seconds(attempt.to_i64() * 2))
-                }
+    match parsed {
+        Option.Some(value) => {
+            if value.choices.len() > 0 {
+                Option.Some(value.choices[0].message.content.trim().clone())
             } else {
-                attempt = 4
+                Option.None
+            }
+        }
+        Option.None => Option.None,
+    }
+}
+
+fn ai_candidates(provider: registry.AiProvider) -> Vec<str> needs { std.sys.Env } {
+    let out: Vec<str> = []
+    out.push(provider.model.clone())
+    let explicit = (std.sys.Env.var("AI_REVIEW_MODEL") ?? "").trim().clone()
+    if explicit.len() == 0 && provider.url.contains("openrouter.ai") {
+        for candidate in ["z-ai/glm-5.3:free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-lightning:free"] {
+            if candidate != provider.model {
+                out.push(candidate.clone())
             }
         }
     }
-    if !ok {
-        return Result.Err(last_error)
-    }
+    out
+}
 
-    let parsed = try {
-        std.json.decode<registry.ChatResponse>(body_text)?
-    } catch {
-        _ => return Result.Err("invalid JSON response".clone())
+pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Clock, std.sys.Env } {
+    let last_error = "".clone()
+    for model in registry.ai_candidates(provider.clone()) {
+        let messages: Vec<registry.ChatMessage> = []
+        messages.push(registry.ChatMessage { role: "system".clone(), content: system.clone() })
+        messages.push(registry.ChatMessage { role: "user".clone(), content: user.clone() })
+        let request = registry.ChatRequest {
+            model: model.clone(),
+            temperature: 0.0,
+            messages: messages,
+        }
+        let encoded = std.json.encode<registry.ChatRequest>(request)
+        let attempt: u64 = 0
+        while attempt < 3 {
+            let result = registry.http_post_json(provider.url.clone(), provider.key.clone(), encoded.clone())
+            if result.ok {
+                match registry.parse_chat_response(result.body.clone()) {
+                    Option.Some(text) => return Result.Ok(text),
+                    Option.None => {
+                        last_error = "${model}: empty or invalid response".clone()
+                        attempt = 3
+                    }
+                }
+            } else {
+                last_error = "${model}: HTTP ${result.status}: ${result.body}".clone()
+                if result.status == 429 || result.status >= 500 {
+                    attempt += 1
+                    if attempt < 3 {
+                        std.time.sleep(std.time.seconds(attempt.to_i64() * 2))
+                    }
+                } else {
+                    attempt = 3
+                }
+            }
+        }
     }
-    if parsed.choices.len() == 0 {
-        return Result.Err("empty response".clone())
-    }
-    Result.Ok(parsed.choices[0].message.content.trim().clone())
+    Result.Err(last_error)
 }
 
 pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock, http.Client } {
