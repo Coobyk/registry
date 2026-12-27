@@ -181,10 +181,10 @@ pub fn parse_review_verdict(text: str) -> Option<registry.ReviewVerdict> {
 
 /// Runs two independent AI passes and requires both to approve with non-high risk.
 pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
-    if registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
+    if !registry.agentastic_configured() && registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.JudgeResult {
             ok: false,
-            detail: "No AI review provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone(),
+            detail: "No AI review provider configured; set AGENTASTIC_API_KEY, OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone(),
         }
     }
     let detail = std.text.with_capacity(512)
@@ -307,17 +307,20 @@ pub fn run() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock
     }
 
     let provider = registry.ai_provider()
-    if provider is .None && registry.opencode_model().len() == 0 {
+    if provider is .None && registry.opencode_model().len() == 0 && !registry.agentastic_configured() {
         registry.post_or_update_comment(
             api.clone(),
             repo.clone(),
             pr_number,
             token.clone(),
-            "${registry.MARKER}\n## AI security review\n\nAI review is not configured: set `OPENCODE_MODEL`, or add `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in repository Actions secrets.\n\n**VERDICT: BLOCK**",
+            "${registry.MARKER}\n## AI security review\n\nAI review is not configured: set `AGENTASTIC_API_KEY`, `OPENCODE_MODEL`, or add `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in repository Actions secrets.\n\n**VERDICT: BLOCK**",
         )
         return 1
     }
-    let model = if registry.opencode_model().len() > 0 {
+    let model = if registry.agentastic_configured() {
+        let configured = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
+        if configured.len() > 0 { configured } else { "agentastic:code-free".clone() }
+    } else if registry.opencode_model().len() > 0 {
         registry.opencode_model()
     } else {
         let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }

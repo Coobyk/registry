@@ -241,6 +241,68 @@ fn ai_candidates(provider: registry.AiProvider) -> Vec<str> needs { std.sys.Env 
     out
 }
 
+pub fn agentastic_configured() -> bool needs { std.sys.Env } {
+    (std.sys.Env.var("AGENTASTIC_API_KEY") ?? "").trim().len() > 0
+}
+
+@derive(std.Json)
+struct AgentasticItem {
+    r#type: str
+    @std.Json(default)
+    text: str
+}
+
+@derive(std.Json)
+struct AgentasticEvent {
+    r#type: str
+    @std.Json(default)
+    item: Option<registry.AgentasticItem>
+}
+
+/// Runs one prompt through the Agentastic CLI (free Particle-1 by default).
+pub fn agentastic_chat(model: str, system: str, user: str) -> Result<str, str> needs { std.sys.Env, std.sys.Process } {
+    let combined = "${system}\n\n${user}"
+    let cmd = std.sys.command("agentastic")
+    std.sys.arg(mut cmd, "exec".clone())
+    std.sys.arg(mut cmd, "--model".clone())
+    std.sys.arg(mut cmd, model.clone())
+    std.sys.arg(mut cmd, "--skip-git-repo-check".clone())
+    std.sys.arg(mut cmd, "--json".clone())
+    std.sys.arg(mut cmd, combined)
+    try {
+        let output = std.sys.Process.run(cmd)?
+        let message = "".clone()
+        for line in output.stdout.lines() {
+            let trimmed = line.trim().clone()
+            if !trimmed.starts_with("{") {
+                continue
+            }
+            let parsed: Option<registry.AgentasticEvent> = try {
+                Option.Some(std.json.decode<registry.AgentasticEvent>(trimmed)?)
+            } catch {
+                _ => Option.None
+            }
+            if parsed is .Some(event) {
+                if event.r#type == "item.completed" {
+                    if event.item is .Some(item) {
+                        if item.r#type == "agent_message" {
+                            message = item.text.clone()
+                        }
+                    }
+                }
+            }
+        }
+        if message.len() == 0 {
+            Result.Err("agentastic returned no message")
+        } else {
+            Result.Ok(message.trim().clone())
+        }
+    } catch {
+        std.sys.Nonzero { output } => Result.Err("agentastic failed: ${registry.truncate(output.stderr.trim().clone(), 300)}")
+        _ => Result.Err("could not run agentastic".clone())
+    }
+}
+
 pub fn opencode_model() -> str needs { std.sys.Env } {
     (std.sys.Env.var("OPENCODE_MODEL") ?? "").trim().clone()
 }
@@ -270,32 +332,47 @@ pub fn opencode_chat(model: str, system: str, user: str) -> Result<str, str> nee
     }
 }
 
-/// Calls the configured review backend: OpenCode CLI when OPENCODE_MODEL is
-/// set, otherwise an OpenAI-compatible HTTP provider. Falls back to the HTTP
-/// provider if OpenCode fails and one is configured.
+/// Calls the configured review backend in priority order: Agentastic
+/// (free Particle-1 via its CLI), OpenCode CLI, then an OpenAI-compatible
+/// HTTP provider. Collects errors and tries the next backend on failure.
 pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
+    let errors = "".clone()
+    let agentastic_model = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
+    if registry.agentastic_configured() {
+        let chosen = if agentastic_model.len() > 0 { agentastic_model } else { "agentastic:code-free".clone() }
+        match registry.agentastic_chat(chosen, system.clone(), user.clone()) {
+            .Ok(text) => return Result.Ok(text),
+            .Err(error) => errors = "agentastic: ${error}".clone(),
+        }
+    }
     let model = registry.opencode_model()
     if model.len() > 0 {
-        let result = registry.opencode_chat(model.clone(), system.clone(), user.clone())
-        match result {
+        match registry.opencode_chat(model, system.clone(), user.clone()) {
             .Ok(text) => return Result.Ok(text),
             .Err(error) => {
-                let provider = registry.ai_provider()
-                if provider is .Some(selected) {
-                    match registry.ai_chat(selected, system, user) {
-                        .Ok(text) => return Result.Ok(text),
-                        .Err(http_error) => return Result.Err("opencode: ${error}; fallback: ${http_error}"),
-                    }
+                if errors.len() > 0 {
+                    errors.push("; ")
                 }
-                return Result.Err(error)
+                errors.push("opencode: ${error}")
             }
         }
     }
     let provider = registry.ai_provider()
-    match provider {
-        Option.Some(selected) => registry.ai_chat(selected, system, user),
-        Option.None => Result.Err("No AI review provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone()),
+    if provider is .Some(selected) {
+        match registry.ai_chat(selected, system, user) {
+            .Ok(text) => return Result.Ok(text),
+            .Err(error) => {
+                if errors.len() > 0 {
+                    errors.push("; ")
+                }
+                errors.push("http: ${error}")
+            }
+        }
     }
+    if errors.len() == 0 {
+        return Result.Err("No AI review provider configured; set AGENTASTIC_API_KEY, OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone())
+    }
+    Result.Err(errors)
 }
 
 pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Clock, std.sys.Env } {
@@ -340,11 +417,15 @@ pub fn ai_chat(provider: registry.AiProvider, system: str, user: str) -> Result<
 pub fn ai_ping() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock, http.Client, std.sys.Process } {
     let opencode = registry.opencode_model()
     let provider = registry.ai_provider()
-    if opencode.len() == 0 && provider is .None {
-        std.sys.Stdio.eprintln("No AI provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY")
+    let agentastic = registry.agentastic_configured()
+    if opencode.len() == 0 && provider is .None && !agentastic {
+        std.sys.Stdio.eprintln("No AI provider configured; set AGENTASTIC_API_KEY, OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY")
         return 1
     }
-    let label = if opencode.len() > 0 {
+    let label = if agentastic {
+        let configured = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
+        if configured.len() > 0 { configured } else { "agentastic:code-free".clone() }
+    } else if opencode.len() > 0 {
         opencode.clone()
     } else {
         let selected = provider ?? registry.AiProvider { url: "".clone(), key: "".clone(), model: "".clone() }

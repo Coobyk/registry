@@ -50,6 +50,10 @@ jobs:
         run: |
           curl -fsSL https://opencode.ai/v2/install | bash
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+      - name: Install Agentastic
+        run: |
+          curl -fsSL https://releases.agentastic.ai/agent/install.sh | sh
+          echo "$HOME/.agentastic/bin" >> "$GITHUB_PATH"
       - name: Verify and add package
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,6 +61,8 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
           OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
+          AGENTASTIC_API_KEY: ${{ secrets.AGENTASTIC_API_KEY }}
+          AGENTASTIC_MODEL: ${{ vars.AGENTASTIC_MODEL }}
           SUBMIT_REPO: ${{ github.event.client_payload.repo || inputs.repo }}
           SUBMIT_NAME: ${{ github.event.client_payload.name || inputs.name }}
           SUBMITTER: ${{ github.event.client_payload.submitter || inputs.submitter }}

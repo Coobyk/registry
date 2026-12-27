@@ -538,6 +538,39 @@ fn incomplete_diff(reason: str) -> registry.DiffResult {
     }
 }
 
+fn fetch_contents(api: str, token: str, repo: str, tag: str, path: str) -> Option<Vec<u8>> needs { http.Client, std.sys.Clock } {
+    let url = "${api}/repos/${repo}/contents/${path}?ref=${registry.encode_component(tag.clone())}"
+    registry.http_get_bytes(
+        url,
+        if token.len() > 0 { Option.Some(token.clone()) } else { Option.None },
+    )
+}
+
+pub fn allowed_binary(path: str) -> bool {
+    let lower = registry.ascii_lower(path.clone())
+    lower.ends_with(".ttf")
+        || lower.ends_with(".otf")
+        || lower.ends_with(".woff")
+        || lower.ends_with(".woff2")
+        || lower.ends_with(".png")
+        || lower.ends_with(".jpg")
+        || lower.ends_with(".jpeg")
+        || lower.ends_with(".gif")
+        || lower.ends_with(".webp")
+        || lower.ends_with(".ico")
+        || lower.ends_with(".icns")
+        || lower.ends_with(".pdf")
+}
+
+fn file_preview(content: str) -> str {
+    if content.len() <= 4000 {
+        return content.clone()
+    }
+    let head_end = content.floor_char_boundary(2000)
+    let tail_start = content.floor_char_boundary(content.len() - 800)
+    "${content[0..head_end]}\n... [large file: ${content.len()} chars total, middle omitted] ...\n${content[tail_start..content.len()]}"
+}
+
 pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version: str) -> registry.DiffResult needs { http.Client, std.sys.Clock } {
     let old_enc = registry.encode_component(old_version.clone())
     let new_enc = registry.encode_component(new_version.clone())
@@ -561,9 +594,6 @@ pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version
     let current = std.text.with_capacity(4096)
     let total: u64 = 0
     for file in parsed.files {
-        if file.status != "removed" && (file.additions + file.deletions) > 0 && file.patch is .None {
-            return registry.incomplete_diff("GitHub omitted the patch for ${file.filename}; the diff is incomplete".clone())
-        }
         let header = "--- ${file.filename} (${file.status}, +${file.additions} -${file.deletions})\n".clone()
         if current.len() > 0 && current.len() + header.len() > registry.AUTO_MAX_CHUNK_CHARS {
             chunks.push(current.clone())
@@ -573,6 +603,41 @@ pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version
         total += header.len()
         if file.patch is .Some(patch) {
             for line in patch.lines() {
+                let text_line = "${line}\n".clone()
+                if text_line.len() > registry.AUTO_MAX_CHUNK_CHARS {
+                    return registry.incomplete_diff("a single line in ${file.filename} is too large for automated review".clone())
+                }
+                if current.len() > 0 && current.len() + text_line.len() > registry.AUTO_MAX_CHUNK_CHARS {
+                    chunks.push(current.clone())
+                    current.clear()
+                    current.push("(continued) --- ${file.filename}\n".clone())
+                }
+                current.push(text_line)
+                total += text_line.len()
+            }
+        } else if file.status != "removed" {
+            let fetched = registry.fetch_contents(api.clone(), token.clone(), repo.clone(), new_version.clone(), file.filename.clone())
+            let bytes = match fetched {
+                Option.Some(value) => value,
+                Option.None => return registry.incomplete_diff("could not fetch ${file.filename} for automated review".clone()),
+            }
+            let size = bytes.len()
+            let decoded: Option<str> = try {
+                Option.Some(std.text.from_utf8(bytes)?)
+            } catch {
+                _ => Option.None
+            }
+            let preview = match decoded {
+                Option.Some(content) => "(${file.filename}: diff omitted by GitHub because it is large; showing a preview)\n${registry.file_preview(content)}\n".clone(),
+                Option.None => {
+                    if registry.allowed_binary(file.filename.clone()) {
+                        "(${file.filename}: binary asset, ${size} bytes, not shown)\n".clone()
+                    } else {
+                        return registry.incomplete_diff("binary file ${file.filename} cannot be reviewed".clone())
+                    }
+                }
+            }
+            for line in preview.lines() {
                 let text_line = "${line}\n".clone()
                 if text_line.len() > registry.AUTO_MAX_CHUNK_CHARS {
                     return registry.incomplete_diff("a single line in ${file.filename} is too large for automated review".clone())
@@ -650,10 +715,10 @@ pub fn review_release(
     old_version: str,
     new_version: str,
 ) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Clock, std.sys.Process } {
-    if registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
+    if !registry.agentastic_configured() && registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.ReleaseReview {
             ok: false,
-            detail: "No AI review provider configured; set OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone(),
+            detail: "No AI review provider configured; set AGENTASTIC_API_KEY, OPENCODE_MODEL, OPENROUTER_API_KEY, or OPENAI_API_KEY".clone(),
         }
     }
 
@@ -819,7 +884,7 @@ pub fn choose_asset_hint(assets: Vec<registry.GhAsset>, current: str, os: str) -
         }
     }
     if best.len() == 0 {
-        return current.clone()
+        return "".clone()
     }
     registry.version_free_hint(best)
 }
