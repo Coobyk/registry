@@ -171,6 +171,12 @@ pub fn http_post_json(url: str, token: str, body: str) -> registry.HttpResult ne
         let req = req.with_header("User-Agent", "tool-registry")?
         let req = req.with_header("X-Title", "tool-registry")?
         let req = req.with_bearer(token)?
+        let req = req.with_timeout(http.ClientTimeout {
+            connect_ms: 10_000,
+            headers_ms: 90_000,
+            total_ms: 120_000,
+            idle_ms: 30_000,
+        })
         let req = req.with_json_body(body)
         let resp = http.execute_with_redirects(req, http.RedirectConfig {})?
         let text = resp.text()?

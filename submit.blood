@@ -222,7 +222,7 @@ fn review_submission(
         if !diff.complete {
             return registry.ReleaseReview { ok: false, detail: "diff unavailable for automated review: ${diff.reason}" }
         }
-        diff.text
+        std.text.join(diff.chunks, "\n".clone())
     } else {
         registry.build_tree_context(api.clone(), token.clone(), repo.clone(), tag.clone())
     }

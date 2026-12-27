@@ -511,9 +511,20 @@ fn truncate(text: str, limit: u64) -> str {
 }
 
 pub struct DiffResult {
-    pub text: str,
+    pub chunks: Vec<str>,
     pub complete: bool,
     pub reason: str,
+}
+
+const AUTO_MAX_CHUNK_CHARS: u64 = 24000
+const AUTO_MAX_TOTAL_CHARS: u64 = 320000
+
+fn incomplete_diff(reason: str) -> registry.DiffResult {
+    registry.DiffResult {
+        chunks: Vec.new<str>(),
+        complete: false,
+        reason: reason.clone(),
+    }
 }
 
 pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version: str) -> registry.DiffResult needs { http.Client, std.sys.Clock } {
@@ -525,52 +536,49 @@ pub fn build_diff(api: str, token: str, repo: str, old_version: str, new_version
         "/repos/${repo}/compare/${old_enc}...${new_enc}",
     )
     if !compare.ok {
-        return registry.DiffResult {
-            text: "".clone(),
-            complete: false,
-            reason: "could not fetch the compare diff (HTTP ${compare.status})".clone(),
-        }
+        return registry.incomplete_diff("could not fetch the compare diff (HTTP ${compare.status})".clone())
     }
     let parsed = try {
         std.json.decode<registry.CompareResponse>(compare.body)?
     } catch {
-        _ => return registry.DiffResult {
-            text: "".clone(),
-            complete: false,
-            reason: "could not parse the compare response".clone(),
-        }
+        _ => return registry.incomplete_diff("could not parse the compare response".clone())
     }
     if parsed.files.len() >= 300 {
-        return registry.DiffResult {
-            text: "".clone(),
-            complete: false,
-            reason: "the compare response hit GitHub's 300-file limit".clone(),
-        }
+        return registry.incomplete_diff("the compare response hit GitHub's 300-file limit".clone())
     }
-    let text = std.text.with_capacity(1024)
+    let chunks: Vec<str> = []
+    let current = std.text.with_capacity(4096)
+    let total: u64 = 0
     for file in parsed.files {
         if file.status != "removed" && (file.additions + file.deletions) > 0 && file.patch is .None {
-            return registry.DiffResult {
-                text: "".clone(),
-                complete: false,
-                reason: "GitHub omitted the patch for ${file.filename}; the diff is incomplete".clone(),
-            }
+            return registry.incomplete_diff("GitHub omitted the patch for ${file.filename}; the diff is incomplete".clone())
         }
-        text.push("--- ${file.filename} (${file.status}, +${file.additions} -${file.deletions})\n")
+        let entry = std.text.with_capacity(512)
+        entry.push("--- ${file.filename} (${file.status}, +${file.additions} -${file.deletions})\n")
         if file.patch is .Some(patch) {
-            text.push(patch.clone())
-            text.push("\n".clone())
+            entry.push(patch.clone())
+            entry.push("\n".clone())
+        }
+        if entry.len() > registry.AUTO_MAX_CHUNK_CHARS {
+            return registry.incomplete_diff("the diff for ${file.filename} is too large for automated review".clone())
+        }
+        if current.len() > 0 && current.len() + entry.len() > registry.AUTO_MAX_CHUNK_CHARS {
+            chunks.push(current.clone())
+            current.clear()
+        }
+        current.push(entry)
+        total += entry.len()
+        if total > registry.AUTO_MAX_TOTAL_CHARS {
+            return registry.incomplete_diff("the diff is too large for automated review".clone())
         }
     }
-    let truncated = registry.truncate(text, registry.AUTO_MAX_DIFF_CHARS)
-    if truncated.contains("[truncated]") {
-        return registry.DiffResult {
-            text: "".clone(),
-            complete: false,
-            reason: "the diff is too large for automated review".clone(),
-        }
+    if current.len() > 0 {
+        chunks.push(current)
     }
-    registry.DiffResult { text: truncated, complete: true, reason: "".clone() }
+    if chunks.len() == 0 {
+        chunks.push("(no textual changes)\n".clone())
+    }
+    registry.DiffResult { chunks: chunks, complete: true, reason: "".clone() }
 }
 
 pub struct ReleaseReview {
@@ -673,10 +681,19 @@ pub fn review_release(
             }
         }
     }
-    let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is the untrusted source diff from the pinned version to the new release:\n\n```diff\n${diff_result.text}\n```\n"
-
-    let judged = registry.ai_judge(registry.AUTO_SYSTEM_PROMPT.clone(), prompt)
-    registry.ReleaseReview { ok: judged.ok, detail: judged.detail }
+    let chunk_count = diff_result.chunks.len()
+    let all_ok = true
+    let detail = std.text.with_capacity(512)
+    for index in 0..chunk_count {
+        let chunk = diff_result.chunks[index].clone()
+        let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is untrusted source diff chunk ${index + 1} of ${chunk_count} from the pinned version to the new release. Review every chunk and block on anything suspicious:\n\n```diff\n${chunk}\n```\n"
+        let judged = registry.ai_judge(registry.AUTO_SYSTEM_PROMPT.clone(), prompt)
+        detail.push(judged.detail.clone())
+        if !judged.ok {
+            all_ok = false
+        }
+    }
+    registry.ReleaseReview { ok: all_ok, detail: detail }
 }
 
 pub fn read_package(path: str) -> Option<registry.PackageFile> needs { std.sys.Fs } {
