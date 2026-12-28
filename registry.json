@@ -129,6 +129,21 @@
       ]
     },
     {
+      "id": "fa3c4d64-c4f9-4831-8207-63d7c2ffb801",
+      "name": "motrix",
+      "source": "github",
+      "repo": "Coobyk/motrix",
+      "description": "Motrix download manager rewritten in Blood",
+      "version": "v0.1.0",
+      "kind": "desktop",
+      "executable": "motrix-ui",
+      "asset_linux": "linux-x86_64",
+      "asset_linux_blake3": "26448d67dca3b029d09c9e347c08682fa1bf8d467b045ce03368919186681105",
+      "platforms": [
+        "linux"
+      ]
+    },
+    {
       "id": "d5e0d7db-21fd-453c-b8b6-b24964b96bf7",
       "name": "oblyx",
       "source": "github",
