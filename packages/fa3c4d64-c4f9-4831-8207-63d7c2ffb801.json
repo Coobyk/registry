@@ -4,11 +4,11 @@
   "source": "github",
   "repo": "Coobyk/motrix",
   "description": "Motrix download manager rewritten in Blood",
-  "version": "v0.1.0",
+  "version": "v0.1.2",
   "kind": "desktop",
   "executable": "motrix-ui",
-  "asset_linux": "linux-x86_64",
-  "asset_linux_blake3": "26448d67dca3b029d09c9e347c08682fa1bf8d467b045ce03368919186681105",
+  "asset_linux": "motrix-linux-x86_64.tar.gz",
+  "asset_linux_blake3": "c1d0fb27b9351535edc2d97c02dba043844f66c965ffb7fec66dec9c6f667b0a",
   "platforms": [
     "linux"
   ]
