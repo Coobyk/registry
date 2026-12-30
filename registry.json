@@ -21,6 +21,21 @@
       ]
     },
     {
+      "id": "70c8d56f-e9ee-4aeb-aa87-34fc4dc3c630",
+      "name": "blotrix",
+      "source": "github",
+      "repo": "Coobyk/blotrix",
+      "description": "Motrix download manager rewritten in Blood",
+      "version": "v0.1.2",
+      "kind": "desktop",
+      "executable": "motrix-ui",
+      "asset_linux": "linux-x86_64",
+      "asset_linux_blake3": "c1d0fb27b9351535edc2d97c02dba043844f66c965ffb7fec66dec9c6f667b0a",
+      "platforms": [
+        "linux"
+      ]
+    },
+    {
       "id": "c22453ab-2eed-4030-8c30-67e9612cff0a",
       "name": "blusage",
       "source": "github",
