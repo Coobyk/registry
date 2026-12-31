@@ -416,6 +416,7 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
     let run_url = "".clone()
     let workflow_name = "".clone()
     let runners_all: Vec<str> = []
+    let ci_pending = false
 
     for sha in shas {
         let runs_result = registry.gh_get(
@@ -434,6 +435,9 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
         for run in runs.workflow_runs {
             if run.head_sha.len() > 0 && run.head_sha != sha {
                 continue
+            }
+            if (run.status ?? "") != "completed" {
+                ci_pending = true
             }
             if (run.status ?? "") != "completed" || (run.conclusion ?? "") != "success" {
                 continue
@@ -502,6 +506,8 @@ pub fn check_provenance(api: str, token: str, repo: str, tag: str) -> registry.P
     let joined = std.text.join(untrusted.clone(), ", ")
     let reason = if untrusted.len() > 0 {
         "no successful release workflow run on trusted runners; only untrusted: ${joined}"
+    } else if ci_pending {
+        "release CI is still in progress".clone()
     } else {
         "no successful release workflow run on the release commit".clone()
     }
@@ -1031,8 +1037,18 @@ pub fn evaluate_package(
     if newer {
         let checked = registry.check_provenance(api.clone(), token.clone(), repo.clone(), candidate.clone())
         if !checked.ok {
+            let status = if checked.reason.contains("still in progress") {
+                "pending".clone()
+            } else {
+                "blocked".clone()
+            }
+            let detail = if status == "pending" {
+                "${candidate}: ${checked.reason}"
+            } else {
+                "${candidate}: provenance check failed (${checked.reason})"
+            }
             return Option.Some(registry.quick_result(
-                name, "blocked".clone(), "${candidate}: provenance check failed (${checked.reason})",
+                name, status, detail,
                 "".clone(), current, candidate, "".clone(),
             ))
         }
