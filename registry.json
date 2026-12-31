@@ -226,11 +226,11 @@
       "source": "github",
       "repo": "Coobyk/tool",
       "description": "Install and update release packages",
-      "version": "v0.1.44",
+      "version": "v0.1.45",
       "asset_linux": "tool-linux-x86_64.tar.gz",
       "asset_windows": "tool-windows-x86_64.zip",
-      "asset_linux_blake3": "0bc181ade7b9e42361fbc4f974f32586b1b5821929c2b251e11322b05561bb1c",
-      "asset_windows_blake3": "1d51731ca17b8b48516b734615536d6b8f3bce7a39f42f5eba5badac916222eb",
+      "asset_linux_blake3": "d83e820597325559de0f0ae053f17d445403110a0f3512e2c3bcaf4dad2c61e3",
+      "asset_windows_blake3": "3f890a941147bc0f8ddf4ae18b1709933a3fd6ec6edb6dc3991ca50a4e421210",
       "platforms": [
         "linux",
         "windows"
