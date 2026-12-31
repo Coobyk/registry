@@ -1,10 +1,8 @@
 name: Auto release
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   repository_dispatch:
-    types: [release-published]
+    types: [release-published, review-package]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -17,6 +15,13 @@ on:
         required: false
         default: false
         type: boolean
+      only:
+        description: "Only check one package name"
+        required: false
+        default: ""
+        type: string
+
+run-name: "Auto release (${{ github.event.client_payload.name || inputs.only || 'all' }})"
 
 permissions:
   contents: write
@@ -59,6 +64,7 @@ jobs:
           AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
           OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
           AGENTASTIC_MODEL: ${{ vars.AGENTASTIC_MODEL }}
+          REVIEW_ONLY: ${{ github.event.client_payload.name || inputs.only || '' }}
         run: |
           if [ "${{ inputs.ping }}" = "true" ]; then
             blood run -- ai-ping
@@ -67,5 +73,8 @@ jobs:
           args=()
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             args+=(--dry-run)
+          fi
+          if [ -n "$REVIEW_ONLY" ]; then
+            args+=(--only "$REVIEW_ONLY")
           fi
           blood run -- auto-release "${args[@]}"
