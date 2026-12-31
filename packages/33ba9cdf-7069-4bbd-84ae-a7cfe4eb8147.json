@@ -1,0 +1,18 @@
+{
+  "id": "33ba9cdf-7069-4bbd-84ae-a7cfe4eb8147",
+  "name": "bloodmca",
+  "source": "github",
+  "repo": "Coobyk/bloodmca",
+  "description": "Minecraft region/chunk map editor rewritten in Blood",
+  "version": "v0.2.0",
+  "kind": "desktop",
+  "executable": "bloodmca",
+  "asset_linux": "linux-x86_64",
+  "asset_windows": "windows-x86_64",
+  "asset_linux_blake3": "8be6b094f7b612599f03e71347cb6a5ee53294a3d70c56275f7f6ad517536a77",
+  "asset_windows_blake3": "dcdd932d9d4b4476e042fdec281f8eec76852c7347ed72b056ad12545a9ea601",
+  "platforms": [
+    "linux",
+    "windows"
+  ]
+}
