@@ -536,7 +536,7 @@ pub struct DiffResult {
 }
 
 const AUTO_MAX_CHUNK_CHARS: u64 = 24000
-const AUTO_MAX_TOTAL_CHARS: u64 = 320000
+const AUTO_MAX_TOTAL_CHARS: u64 = 1000000
 
 fn incomplete_diff(reason: str) -> registry.DiffResult {
     registry.DiffResult {
