@@ -26,13 +26,13 @@
       "source": "github",
       "repo": "Coobyk/bloodmca",
       "description": "Minecraft region/chunk map editor rewritten in Blood",
-      "version": "v0.2.0",
+      "version": "v0.2.1",
       "kind": "desktop",
       "executable": "bloodmca",
       "asset_linux": "linux-x86_64",
       "asset_windows": "windows-x86_64",
-      "asset_linux_blake3": "8be6b094f7b612599f03e71347cb6a5ee53294a3d70c56275f7f6ad517536a77",
-      "asset_windows_blake3": "dcdd932d9d4b4476e042fdec281f8eec76852c7347ed72b056ad12545a9ea601",
+      "asset_linux_blake3": "0a8276d0af2860ad55a9ad19946f6f2a269c1634da548732b0853954bfeaf926",
+      "asset_windows_blake3": "14d46045a7463975e5cbb651feffb7a07be69f5d567d2e8cb301c5813e135da3",
       "platforms": [
         "linux",
         "windows"
@@ -226,11 +226,11 @@
       "source": "github",
       "repo": "Coobyk/tool",
       "description": "Install and update release packages",
-      "version": "v0.1.43",
+      "version": "v0.1.44",
       "asset_linux": "tool-linux-x86_64.tar.gz",
       "asset_windows": "tool-windows-x86_64.zip",
-      "asset_linux_blake3": "5a665e7257991f8993b21454f4ca4fda6f7c04745c904d5633a52bd5bf328e5c",
-      "asset_windows_blake3": "37761cda2fba3ed5076d4176478c712264f71606b2006d189c9dbde80443c950",
+      "asset_linux_blake3": "0bc181ade7b9e42361fbc4f974f32586b1b5821929c2b251e11322b05561bb1c",
+      "asset_windows_blake3": "1d51731ca17b8b48516b734615536d6b8f3bce7a39f42f5eba5badac916222eb",
       "platforms": [
         "linux",
         "windows"
