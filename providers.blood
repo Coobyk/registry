@@ -412,28 +412,29 @@ pub fn opencode_chat(model: str, system: str, user: str) -> Result<str, str> nee
     }
 }
 
-/// Calls the configured review backend in priority order: Agentastic
-/// (free Particle-1 via its CLI), OpenCode CLI, then an OpenAI-compatible
-/// HTTP provider. Collects errors and tries the next backend on failure.
+/// Calls the configured review backend in priority order: OpenCode CLI, then
+/// Agentastic when an API key is configured, then an OpenAI-compatible HTTP
+/// provider. Collects errors and tries the next backend on failure.
 pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
     let errors = "".clone()
-    let agentastic_model = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
-    if registry.agentastic_configured() {
-        let chosen = if agentastic_model.len() > 0 { agentastic_model } else { "agentastic:code-free".clone() }
-        match registry.agentastic_chat(chosen, system.clone(), user.clone()) {
-            .Ok(text) => return Result.Ok(text),
-            .Err(error) => errors = "agentastic: ${error}".clone(),
-        }
-    }
     let model = registry.opencode_model()
     if model.len() > 0 {
         match registry.opencode_chat(model, system.clone(), user.clone()) {
+            .Ok(text) => return Result.Ok(text),
+            .Err(error) => errors = "opencode: ${error}".clone(),
+        }
+    }
+    let agentastic_key = (std.sys.Env.var("AGENTASTIC_API_KEY") ?? "").trim().clone()
+    if agentastic_key.len() > 0 {
+        let agentastic_model = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
+        let chosen = if agentastic_model.len() > 0 { agentastic_model } else { "agentastic:code-free".clone() }
+        match registry.agentastic_chat(chosen, system.clone(), user.clone()) {
             .Ok(text) => return Result.Ok(text),
             .Err(error) => {
                 if errors.len() > 0 {
                     errors.push("; ")
                 }
-                errors.push("opencode: ${error}")
+                errors.push("agentastic: ${error}")
             }
         }
     }
