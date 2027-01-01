@@ -180,7 +180,7 @@ pub fn parse_review_verdict(text: str) -> Option<registry.ReviewVerdict> {
 }
 
 /// Runs two independent AI passes and requires both to approve with non-high risk.
-pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
+pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
     if !registry.agentastic_configured() && registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.JudgeResult {
             ok: false,
@@ -224,12 +224,14 @@ pub fn ai_judge(system: str, prompt: str) -> registry.JudgeResult needs { http.C
                 for finding in verdict.findings {
                     detail.push("  - ${finding}\n")
                 }
+                std.sys.Stdio.write_out("  pass ${pass_index + 1} of 2: verdict=${verdict.verdict} risk=${verdict.risk}\n") catch { _ => () }
                 if verdict.verdict != "approve" || verdict.risk == "high" {
                     all_approve = false
                 }
             }
             Option.None => {
                 detail.push("pass ${pass_index + 1}: response was not a valid verdict JSON (blocked)\n")
+                std.sys.Stdio.write_out("  pass ${pass_index + 1} of 2: invalid verdict JSON\n") catch { _ => () }
                 all_approve = false
             }
         }

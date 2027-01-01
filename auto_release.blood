@@ -722,7 +722,7 @@ pub fn review_release(
     release: registry.GhRelease,
     old_version: str,
     new_version: str,
-) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
+) -> registry.ReleaseReview needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
     if !registry.agentastic_configured() && registry.opencode_model().len() == 0 && registry.ai_provider() is .None {
         return registry.ReleaseReview {
             ok: false,
@@ -776,6 +776,7 @@ pub fn review_release(
     for index in 0..chunk_count {
         let chunk = diff_result.chunks[index].clone()
         let prompt = "Repository: ${repo}\nPackage: ${package_name}\nPrevious pinned version: ${old_version}\nNew release version: ${new_version}\nRelease title: ${title}\nRelease assets: ${asset_list}\n\nRelease notes:\n${notes}\n${workflow_block}\nBelow is a self-contained portion of the untrusted source diff. Every portion is reviewed in its own call; judge the changes shown here and report anything suspicious:\n\n```diff\n${chunk}\n```\n"
+        std.sys.Stdio.write_out("  reviewing ${package_name} ${new_version}: chunk ${index + 1}/${chunk_count}\n") catch { _ => () }
         let judged = registry.ai_judge(registry.AUTO_SYSTEM_PROMPT.clone(), prompt)
         detail.push(judged.detail.clone())
         if !judged.ok {
@@ -967,7 +968,7 @@ pub fn evaluate_package(
     path: str,
     skip_ai: bool,
     only: Option<str>,
-) -> Option<registry.EvalResult> needs { std.sys.Fs, std.sys.Env, std.sys.Clock, http.Client, std.sys.Process } {
+) -> Option<registry.EvalResult> needs { std.sys.Fs, std.sys.Env, std.sys.Clock, http.Client, std.sys.Process, std.sys.Stdio } {
     let data = match registry.read_package(path.clone()) {
         Option.Some(value) => value,
         Option.None => return Option.None,
