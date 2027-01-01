@@ -4,15 +4,15 @@
   "source": "github",
   "repo": "Coobyk/bloodymagick",
   "description": "ImageMagick-compatible image processor rewritten in Blood",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "kind": "cli",
   "asset_linux": "linux-x86_64",
-  "asset_linux_blake3": "697de71704dea36fabb94d9a9fa78eeb85942c9828f61bef2ca726286faf25c3",
+  "asset_linux_blake3": "2e992799d0ee006ccc74b81eea8ceec85ffefe64534f46b237d917589dfb4d5c",
+  "platforms": [
+    "linux"
+  ],
   "aliases": [
     "magick",
     "convert"
-  ],
-  "platforms": [
-    "linux"
   ]
 }
