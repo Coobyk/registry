@@ -1,10 +1,10 @@
-# bloodymagick v0.2.0
+# bloodymagick v0.2.1
 
-v0.1.0 -> v0.2.0
+v0.2.0 -> v0.2.1
 
 pass 1: verdict=approve risk=low
+  - Static dependencies are fetched from pinned official upstream sources and linked into the release binary; no malicious code, exfiltration, or unexpected uploads found.
+  - Release workflow builds bin/bloodymagick on a hosted Ubuntu runner and publishes it as bloodymagick-v0.2.1-linux-x86_64, matching the listed release asset.
 pass 2: verdict=approve risk=low
-  - Release workflow changes only add maintainer-gated manual dispatch support; tag input is passed through env vars and quoted safely.
-  - Build and release jobs use trusted hosted runners and publish exactly the expected Linux x86_64 binary artifact.
-  - Source diff only bumps package and CLI version strings from 0.1.0 to 0.2.0.
+  - Release workflow builds the expected binary and publishes it as bloodymagick-v0.2.1-linux-x86_64; changes add static dependency bundling and version updates only.
 
