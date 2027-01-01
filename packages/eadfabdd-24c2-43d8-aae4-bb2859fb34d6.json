@@ -4,11 +4,11 @@
   "source": "github",
   "repo": "Coobyk/tool",
   "description": "Install and update release packages",
-  "version": "v0.1.51",
+  "version": "v0.1.53",
   "asset_linux": "tool-linux-x86_64.tar.gz",
   "asset_windows": "tool-windows-x86_64.zip",
-  "asset_linux_blake3": "cda11e827732e9769069ae3e4a52cfc758e69ee229d0e756016c6330bd24afb6",
-  "asset_windows_blake3": "b595e8d0ee3c0982a84377eb54d006b10886e53ec83f988781a2539d32204c62",
+  "asset_linux_blake3": "0765c4eb757ffd7266fbf4718605738dad200bc1ff644bbed098d24fd65367d9",
+  "asset_windows_blake3": "75d44767d2211be00e213ef884e4d35f0bbcb44537ca8038979e5279cf44120d",
   "platforms": [
     "linux",
     "windows"
