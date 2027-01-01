@@ -21,24 +21,6 @@
       ]
     },
     {
-      "id": "33ba9cdf-7069-4bbd-84ae-a7cfe4eb8147",
-      "name": "bloodmca",
-      "source": "github",
-      "repo": "Coobyk/bloodmca",
-      "description": "Minecraft region/chunk map editor rewritten in Blood",
-      "version": "v0.2.1",
-      "kind": "desktop",
-      "executable": "bloodmca",
-      "asset_linux": "linux-x86_64",
-      "asset_windows": "windows-x86_64",
-      "asset_linux_blake3": "0a8276d0af2860ad55a9ad19946f6f2a269c1634da548732b0853954bfeaf926",
-      "asset_windows_blake3": "14d46045a7463975e5cbb651feffb7a07be69f5d567d2e8cb301c5813e135da3",
-      "platforms": [
-        "linux",
-        "windows"
-      ]
-    },
-    {
       "id": "fcfa9fbf-a9fd-4bda-b582-71a58f3063d9",
       "name": "bloodymagick",
       "source": "github",
@@ -162,6 +144,27 @@
       "asset_windows_blake3": "4fbb7af2a3be59657b9031271cf4f63fe1f231d0b3ea49d99159c4dae92cea53",
       "platforms": [
         "windows"
+      ]
+    },
+    {
+      "id": "2127e8ea-25e5-43bc-83f1-896667bf113e",
+      "name": "mca-selector-rs",
+      "source": "github",
+      "repo": "Coobyk/mca-selector-rs",
+      "description": "MCA Selector in Rust and GPUI",
+      "version": "v0.3.0",
+      "kind": "desktop",
+      "executable": "mca-selector",
+      "asset_linux": "linux-x86_64.zip",
+      "asset_windows": "windows-x86_64-portable",
+      "asset_macos": "macos-aarch64.dmg",
+      "asset_linux_blake3": "3bf7d56043723ce0a1c533d56021bf699dc82b974b4781e5a83166d2752f95aa",
+      "asset_windows_blake3": "bbcba94b7fe6c62a3fa77f31759ef012e9bf6cdd7c85c7937c29c2eacd253044",
+      "asset_macos_blake3": "8c306a8ab3bd9f8af36d151c0ef2c577d8113d56f674f58de9320d3c6792ebbb",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
       ]
     },
     {
