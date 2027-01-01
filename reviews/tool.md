@@ -1,8 +1,8 @@
-# tool v0.1.50
+# tool v0.1.51
 
-v0.1.49 -> v0.1.50
+v0.1.50 -> v0.1.51
 
 pass 1: verdict=approve risk=low
-  - Release workflow builds and publishes the four expected assets on hosted runners; diff adds review progress/log display only, with no exfiltration or code execution.
+  - Version bump, status dashboard, and release workflow are consistent; the exact release assets are built and published on hosted runners, and the status API keeps the GitHub token server-side while client rendering escapes untrusted values.
 pass 2: verdict=approve risk=low
 
