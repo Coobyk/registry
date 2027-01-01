@@ -50,6 +50,10 @@
       "asset_linux_blake3": "697de71704dea36fabb94d9a9fa78eeb85942c9828f61bef2ca726286faf25c3",
       "platforms": [
         "linux"
+      ],
+      "aliases": [
+        "magick",
+        "convert"
       ]
     },
     {
