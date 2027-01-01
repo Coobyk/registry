@@ -277,47 +277,105 @@ struct AgentasticEvent {
     item: Option<registry.AgentasticItem>
 }
 
+fn stream_shell(key: str, script: str) -> Result<str, str> needs { std.sys.Process, std.sys.Fs, std.sys.Stdio, std.sys.Clock } {
+    let log_path = "/tmp/tool-review-${key}.log"
+    let done_path = "/tmp/tool-review-${key}.done"
+    let wrapped = "(${script} > '${log_path}' 2>&1; echo $? > '${done_path}') &"
+    let cmd = std.sys.command("sh")
+    std.sys.arg(mut cmd, "-c".clone())
+    std.sys.arg(mut cmd, wrapped)
+    let started = try {
+        let _ = std.sys.Process.run(cmd)?
+        true
+    } catch {
+        _ => false
+    }
+    if !started {
+        return Result.Err("could not start the AI CLI".clone())
+    }
+    let printed: u64 = 0
+    let finished = false
+    let ticks: u64 = 0
+    let timed_out = false
+    while !finished && !timed_out {
+        let text = try { std.sys.Fs.read_text(log_path.clone())? } catch { _ => "".clone() }
+        if text.len() > printed {
+            let chunk = text[printed..text.len()].clone()
+            let _ = std.sys.Stdio.write_out(chunk) catch { _ => () }
+            printed = text.len()
+        }
+        let done_now = try { std.sys.Fs.exists(done_path.clone())? } catch { _ => false }
+        if done_now {
+            finished = true
+        } else {
+            ticks += 1
+            if ticks >= 2400 {
+                timed_out = true
+            } else {
+                std.time.sleep(std.time.Duration { ns: 250_000_000 })
+            }
+        }
+    }
+    if timed_out {
+        return Result.Err("AI review timed out".clone())
+    }
+    let text = try { std.sys.Fs.read_text(log_path.clone())? } catch { _ => "".clone() }
+    if text.len() > printed {
+        let chunk = text[printed..text.len()].clone()
+        let _ = std.sys.Stdio.write_out(chunk) catch { _ => () }
+    }
+    let code_text = try { std.sys.Fs.read_text(done_path.clone())? } catch { _ => "1".clone() }
+    let code = try { std.num.parse_u64(code_text.trim().clone())? } catch { _ => 1 }
+    if code != 0 {
+        return Result.Err(text)
+    }
+    Result.Ok(text)
+}
+
 /// Runs one prompt through the Agentastic CLI (free Particle-1 by default).
-pub fn agentastic_chat(model: str, system: str, user: str) -> Result<str, str> needs { std.sys.Env, std.sys.Process } {
+pub fn agentastic_chat(model: str, system: str, user: str) -> Result<str, str> needs { std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Stdio, std.sys.Clock } {
     let combined = "${system}\n\n${user}"
-    let cmd = std.sys.command("agentastic")
-    std.sys.arg(mut cmd, "exec".clone())
-    std.sys.arg(mut cmd, "--model".clone())
-    std.sys.arg(mut cmd, model.clone())
-    std.sys.arg(mut cmd, "--skip-git-repo-check".clone())
-    std.sys.arg(mut cmd, "--json".clone())
-    std.sys.arg(mut cmd, combined)
-    try {
-        let output = std.sys.Process.run(cmd)?
-        let message = "".clone()
-        for line in output.stdout.lines() {
-            let trimmed = line.trim().clone()
-            if !trimmed.starts_with("{") {
-                continue
-            }
-            let parsed: Option<registry.AgentasticEvent> = try {
-                Option.Some(std.json.decode<registry.AgentasticEvent>(trimmed)?)
-            } catch {
-                _ => Option.None
-            }
-            if parsed is .Some(event) {
-                if event.r#type == "item.completed" {
-                    if event.item is .Some(item) {
-                        if item.r#type == "agent_message" {
-                            message = item.text.clone()
-                        }
+    let key = "${std.perf.now_ns()}"
+    let prompt_path = "/tmp/tool-review-prompt-${key}.txt"
+    let wrote = try {
+        std.sys.Fs.write(prompt_path.clone(), std.bytes.of_str(combined))?
+        true
+    } catch {
+        _ => false
+    }
+    if !wrote {
+        return Result.Err("could not write the review prompt".clone())
+    }
+    let script = "agentastic exec --model '${model}' --skip-git-repo-check --json \"$(cat '${prompt_path}')\""
+    let log = match registry.stream_shell(key, script) {
+        Result.Ok(value) => value,
+        Result.Err(error) => return Result.Err("agentastic failed: ${registry.truncate(error.trim().clone(), 300)}"),
+    }
+    let message = "".clone()
+    for line in log.lines() {
+        let trimmed = line.trim().clone()
+        if !trimmed.starts_with("{") {
+            continue
+        }
+        let parsed: Option<registry.AgentasticEvent> = try {
+            Option.Some(std.json.decode<registry.AgentasticEvent>(trimmed)?)
+        } catch {
+            _ => Option.None
+        }
+        if parsed is .Some(event) {
+            if event.r#type == "item.completed" {
+                if event.item is .Some(item) {
+                    if item.r#type == "agent_message" {
+                        message = item.text.clone()
                     }
                 }
             }
         }
-        if message.len() == 0 {
-            Result.Err("agentastic returned no message")
-        } else {
-            Result.Ok(message.trim().clone())
-        }
-    } catch {
-        std.sys.Nonzero { output } => Result.Err("agentastic failed: ${registry.truncate(output.stderr.trim().clone(), 300)}")
-        _ => Result.Err("could not run agentastic".clone())
+    }
+    if message.len() == 0 {
+        Result.Err("agentastic returned no message")
+    } else {
+        Result.Ok(message.trim().clone())
     }
 }
 
@@ -328,32 +386,36 @@ pub fn opencode_model() -> str needs { std.sys.Env } {
 /// Runs one prompt through the OpenCode CLI (`opencode run`), which is how
 /// OpenCode's free-tier models (e.g. opencode/deepseek-v4.1-flash-free) are
 /// available. Returns the model's reply text.
-pub fn opencode_chat(model: str, system: str, user: str) -> Result<str, str> needs { std.sys.Env, std.sys.Process } {
+pub fn opencode_chat(model: str, system: str, user: str) -> Result<str, str> needs { std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Stdio, std.sys.Clock } {
     let combined = "${system}\n\n${user}"
-    let cmd = std.sys.command("opencode")
-    std.sys.arg(mut cmd, "run".clone())
-    std.sys.arg(mut cmd, "--standalone".clone())
-    std.sys.arg(mut cmd, "--model".clone())
-    std.sys.arg(mut cmd, model.clone())
-    std.sys.arg(mut cmd, combined)
-    try {
-        let output = std.sys.Process.run(cmd)?
-        let text = output.stdout.trim().clone()
-        if text.len() == 0 {
-            Result.Err("opencode returned no output: ${registry.truncate(output.stderr.trim().clone(), 300)}")
-        } else {
-            Result.Ok(text)
-        }
+    let key = "${std.perf.now_ns()}"
+    let prompt_path = "/tmp/tool-review-prompt-${key}.txt"
+    let wrote = try {
+        std.sys.Fs.write(prompt_path.clone(), std.bytes.of_str(combined))?
+        true
     } catch {
-        std.sys.Nonzero { output } => Result.Err("opencode failed: ${registry.truncate(output.stderr.trim().clone(), 300)}")
-        _ => Result.Err("could not run opencode".clone())
+        _ => false
+    }
+    if !wrote {
+        return Result.Err("could not write the review prompt".clone())
+    }
+    let script = "opencode run --standalone --model '${model}' \"$(cat '${prompt_path}')\""
+    let log = match registry.stream_shell(key, script) {
+        Result.Ok(value) => value,
+        Result.Err(error) => return Result.Err("opencode failed: ${registry.truncate(error.trim().clone(), 300)}"),
+    }
+    let text = log.trim().clone()
+    if text.len() == 0 {
+        Result.Err("opencode returned no output")
+    } else {
+        Result.Ok(text)
     }
 }
 
 /// Calls the configured review backend in priority order: Agentastic
 /// (free Particle-1 via its CLI), OpenCode CLI, then an OpenAI-compatible
 /// HTTP provider. Collects errors and tries the next backend on failure.
-pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process } {
+pub fn review_text(system: str, user: str) -> Result<str, str> needs { http.Client, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
     let errors = "".clone()
     let agentastic_model = (std.sys.Env.var("AGENTASTIC_MODEL") ?? "").trim().clone()
     if registry.agentastic_configured() {
