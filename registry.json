@@ -39,6 +39,20 @@
       ]
     },
     {
+      "id": "fcfa9fbf-a9fd-4bda-b582-71a58f3063d9",
+      "name": "bloodymagick",
+      "source": "github",
+      "repo": "Coobyk/bloodymagick",
+      "description": "ImageMagick-compatible image processor rewritten in Blood",
+      "version": "v0.1.0",
+      "kind": "cli",
+      "asset_linux": "linux-x86_64",
+      "asset_linux_blake3": "697de71704dea36fabb94d9a9fa78eeb85942c9828f61bef2ca726286faf25c3",
+      "platforms": [
+        "linux"
+      ]
+    },
+    {
       "id": "70c8d56f-e9ee-4aeb-aa87-34fc4dc3c630",
       "name": "blotrix",
       "source": "github",
